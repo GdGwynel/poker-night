@@ -2339,7 +2339,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795877067';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1795877621';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -2355,7 +2355,7 @@ const gameVol = () => { const v = +store('pokerVol'); return (isFinite(v) && sto
 const callVol = () => { const v = +store('pokerCallVol'); return Math.min(1, (isFinite(v) && store('pokerCallVol') != null ? v : 100) / 100); };
 const pVolKey = n => 'pokerVolP:' + key(n);
 const playerVol = n => { const v = store(pVolKey(n)); return v != null && isFinite(+v) ? Math.max(0, Math.min(1, +v / 100)) : 1; };
-function applyVolume(){ try{ if(AU.master) AU.master.gain.value = gameVol(); if(YT.p) YT.p.setVolume(ytVol()); }catch(e){} document.querySelectorAll('audio.ca').forEach(a => { a.volume = callVol() * playerVol(a.dataset.who || ''); }); }
+function applyVolume(){ try{ if(AU.master) AU.master.gain.value = gameVol(); if(YTP.p) YTP.p.setVolume(ytVol()); }catch(e){} document.querySelectorAll('audio.ca').forEach(a => { a.volume = callVol() * playerVol(a.dataset.who || ''); }); }
 function dealerSay(text, urgent){
   try{
     if(store('pokerVoice') === '0' || !window.speechSynthesis || document.hidden || $('#view-play').hidden) return;
@@ -2521,25 +2521,25 @@ function setStation(k, by){
   if(by != null && changed && !P.music && store('pokerMusic') !== '0') setMusic(true);
 }
 // ---------- shared YouTube music: anyone searches, everyone hears it in sync ----------
-const YT = {p:null, ready:false, loading:false, id:'', want:null};
-function ytLoad(){ if(YT.loading) return; YT.loading = true; window.onYouTubeIframeAPIReady = () => { YT.ready = true; ytApply(); };
+const YTP = {p:null, ready:false, loading:false, id:'', want:null};
+function ytLoad(){ if(YTP.loading) return; YTP.loading = true; window.onYouTubeIframeAPIReady = () => { YTP.ready = true; ytApply(); };
   const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.append(sc); }
 const ytOn = () => store('pokerYT') !== '0';
 function ytVol(){ return Math.round(Math.max(0, Math.min(100, 55 * gameVol()))); }
-function ytSync(s){ YT.want = s && s.music && ytOn() ? s.music : null; YT.skew = s ? s.now - Date.now() : 0;
-  if(AU.music && P.music){ const t = AU.ctx.currentTime; AU.music.gain.setTargetAtTime(YT.want ? 0 : MUSIC_VOL, t, .4); }
-  if(YT.want && !YT.ready) ytLoad(); else ytApply(); }
+function ytSync(s){ YTP.want = s && s.music && ytOn() ? s.music : null; YTP.skew = s ? s.now - Date.now() : 0;
+  if(AU.music && P.music){ const t = AU.ctx.currentTime; AU.music.gain.setTargetAtTime(YTP.want ? 0 : MUSIC_VOL, t, .4); }
+  if(YTP.want && !YTP.ready) ytLoad(); else ytApply(); }
 function ytApply(){
-  const w = YT.want; if(!YT.ready) return;
-  if(!w){ if(YT.p && YT.id){ try{ YT.p.stopVideo(); }catch(e){} YT.id = ''; } return; }
-  const off = Math.max(0, (Date.now() + (YT.skew || 0) - w.at) / 1000);
-  if(!YT.p){ let host = $('#ytHost'); if(!host){ host = h('div', {id:'ytHost', style:'position:fixed; left:-9999px; top:0; width:200px; height:120px; pointer-events:none'}, h('div', {id:'ytFrame'})); document.body.append(host); }
-    YT.id = w.id; YT.p = new window.YT.Player('ytFrame', {width:200, height:120, videoId:w.id, playerVars:{autoplay:1, start:Math.floor(off), controls:0, playsinline:1},
+  const w = YTP.want; if(!YTP.ready) return;
+  if(!w){ if(YTP.p && YTP.id){ try{ YTP.p.stopVideo(); }catch(e){} YTP.id = ''; } return; }
+  const off = Math.max(0, (Date.now() + (YTP.skew || 0) - w.at) / 1000);
+  if(!YTP.p){ let host = $('#ytHost'); if(!host){ host = h('div', {id:'ytHost', style:'position:fixed; left:-9999px; top:0; width:200px; height:120px; pointer-events:none'}, h('div', {id:'ytFrame'})); document.body.append(host); }
+    YTP.id = w.id; YTP.p = new window.YT.Player('ytFrame', {width:200, height:120, videoId:w.id, playerVars:{autoplay:1, start:Math.floor(off), controls:0, playsinline:1},
       events:{onReady:e => { e.target.setVolume(ytVol()); e.target.playVideo(); }, onStateChange:e => { if(e.data === 0 && P.s && P.s.music) psend({t:'musicnext', id:P.s.music.id}); }, onError:() => { if(P.s && P.s.music) psend({t:'musicnext', id:P.s.music.id}); }}}); return; }
-  if(YT.id !== w.id){ YT.id = w.id; YT.p.loadVideoById({videoId:w.id, startSeconds:off}); }
-  try{ YT.p.setVolume(ytVol()); if(YT.p.getPlayerState && YT.p.getPlayerState() !== 1){ const cur = YT.p.getCurrentTime ? YT.p.getCurrentTime() : 0; if(Math.abs(cur - off) > 4) YT.p.seekTo(off, true); YT.p.playVideo(); } }catch(e){}
+  if(YTP.id !== w.id){ YTP.id = w.id; YTP.p.loadVideoById({videoId:w.id, startSeconds:off}); }
+  try{ YTP.p.setVolume(ytVol()); if(YTP.p.getPlayerState && YTP.p.getPlayerState() !== 1){ const cur = YTP.p.getCurrentTime ? YTP.p.getCurrentTime() : 0; if(Math.abs(cur - off) > 4) YTP.p.seekTo(off, true); YTP.p.playVideo(); } }catch(e){}
 }
-document.addEventListener('pointerdown', () => { if(YT.p && YT.want){ try{ if(YT.p.getPlayerState() !== 1) YT.p.playVideo(); }catch(e){} } }, true);
+document.addEventListener('pointerdown', () => { if(YTP.p && YTP.want){ try{ if(YTP.p.getPlayerState() !== 1) YTP.p.playVideo(); }catch(e){} } }, true);
 function musicSearch(box, q){
   clearTimeout(box._t); if(!q.trim()){ box.replaceChildren(); return; }
   box._t = setTimeout(async () => { box.replaceChildren(h('p', {class:'sub', text:'Searching…'}));
