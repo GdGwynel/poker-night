@@ -686,8 +686,13 @@
   .ticker:not(.open)::after{content:'▴ history'; position:absolute; right:10px; bottom:6px; font-size:.68rem; opacity:.55}
   .ticker{position:relative}
   /* wide screens: the history floats over the room, see-through, for everyone to follow */
-  .room .ptable-wrap > .ticker{position:absolute; left:12px; bottom:12px; height:auto !important; min-height:0; width:min(330px, 24vw); max-height:44% !important; overflow-y:auto !important; z-index:6; background:rgba(12,0,5,.42); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); border-color:rgba(255,255,255,.1); font-size:.8rem; text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  .room .ptable-wrap > .ticker{position:absolute; left:12px; bottom:12px; height:auto !important; min-height:0; width:min(300px, 22vw); box-sizing:border-box; max-height:36% !important; overflow-y:auto !important; z-index:6; background:rgba(12,0,5,.42); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); border-color:rgba(255,255,255,.1); font-size:.8rem; text-shadow:0 1px 2px rgba(0,0,0,.6)}
   .room .ptable-wrap > .ticker:not(.open) div:not(:last-child){display:block}
+  .room .ptable-wrap > .ticker.newtop div:last-child{color:inherit; font-weight:400} .room .ptable-wrap > .ticker.newtop div:first-child{color:var(--paper); font-weight:700}
+  .room .ptable-wrap > .ticker.newtop div.street{border-top:0; margin-top:0; padding-top:0; border-bottom:1px solid rgba(243,216,145,.2); margin-bottom:4px; padding-bottom:3px}
+  .room .ptable-wrap > .ticker.newtop div.hand{margin-top:0; margin-bottom:6px}
+  .room .ptable-wrap > .ticker.newtop div.win{color:#9BE3B8; font-weight:700}
+  .room .ptable-wrap > .ticker.newtop.open div:not(:first-child){display:none} .room .ptable-wrap > .ticker.newtop.open div:first-child{display:block}
   .room .ptable-wrap > .ticker:not(.open)::after{content:none}
   .room .ptable-wrap > .ticker.open{max-height:1.9em !important; overflow:hidden !important}
   .room .ptable-wrap > .ticker.open div:not(:last-child){display:none}
@@ -2325,7 +2330,9 @@ const reduceMotion = () => store('pokerCalm') === '1';
 // the dealer calls the action out loud
 const gameVol = () => { const v = +store('pokerVol'); return (isFinite(v) && store('pokerVol') != null ? v : 80) / 80; };
 const callVol = () => { const v = +store('pokerCallVol'); return Math.min(1, (isFinite(v) && store('pokerCallVol') != null ? v : 100) / 100); };
-function applyVolume(){ try{ if(AU.master) AU.master.gain.value = gameVol(); }catch(e){} document.querySelectorAll('audio.ca').forEach(a => { a.volume = callVol(); }); }
+const pVolKey = n => 'pokerVolP:' + key(n);
+const playerVol = n => { const v = store(pVolKey(n)); return v != null && isFinite(+v) ? Math.max(0, Math.min(1, +v / 100)) : 1; };
+function applyVolume(){ try{ if(AU.master) AU.master.gain.value = gameVol(); }catch(e){} document.querySelectorAll('audio.ca').forEach(a => { a.volume = callVol() * playerVol(a.dataset.who || ''); }); }
 function dealerSay(text, urgent){
   try{
     if(store('pokerVoice') === '0' || !window.speechSynthesis || document.hidden || $('#view-play').hidden) return;
@@ -2420,9 +2427,10 @@ function vibe(t, m, vol){ aTone(AU.mlp, hz(m), t, 1.1, {vol}); aTone(AU.mlp, hz(
 function bass(t, m, d){ const ctx = AU.ctx, o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = hz(m); lp.type = 'lowpass'; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(250, t + d);
   g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.42, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(lp); lp.connect(g); g.connect(AU.music); o.start(t); o.stop(t + d + .05); }
 function musicStep(){
-  const A = AU, spb = 60 / 84, now = A.ctx.currentTime;
+  const A = AU, now = A.ctx.currentTime; A.station = A.station || station(); const spb = 60 / ({jazz:84, lofi:76, bossa:120, house:122, noir:66}[A.station] || 84);
   while(A.next < now + .4){
     const bar = A.bar % PROG.length, beat = A.beat, t = A.next, [root, chord] = PROG[bar], nextRoot = midi(PROG[(bar + 1) % PROG.length][0]), r = midi(root);
+    if(A.station !== 'jazz' && stationStep(A, t, spb)){ A.beat = (beat + 1) % 4; if(A.beat === 0){ A.bar++; if(A.bar % 8 === 0) A.solo = Math.random() < .7; } A.next += spb; continue; }
     const sw = spb * .66;  // swung "and"
     // ride + brushes
     aNoise(A.music, t, .22, {type:'highpass', f:7000, vol:beat % 2 ? .05 : .07});
@@ -2441,6 +2449,61 @@ function musicStep(){
     A.beat = (beat + 1) % 4; if(A.beat === 0){ A.bar++; if(A.bar % 8 === 0) A.solo = Math.random() < .7; }
     A.next += spb;
   }
+}
+// ---------- table radio: a few generated stations anyone at the table can switch ----------
+const STATIONS = [
+  {k:'jazz',  n:'Lounge jazz', e:'🎷', d:'Brushes, walking bass, vibes'},
+  {k:'lofi',  n:'Lo-fi beats', e:'🎧', d:'Dusty keys, lazy drums'},
+  {k:'bossa', n:'Bossa nova',  e:'🌴', d:'Soft guitar groove'},
+  {k:'house', n:'Casino house', e:'🎰', d:'Four on the floor, Vegas lights'},
+  {k:'noir',  n:'Late night noir', e:'🌙', d:'Slow, smoky, minor key'}];
+const station = () => STATIONS.some(x => x.k === store('pokerStation')) ? store('pokerStation') : 'jazz';
+const LOFI = [[50, [62, 65, 69, 72]], [55, [62, 65, 67, 71]], [48, [60, 64, 67, 71]], [45, [60, 64, 67, 69]]];
+const BOSSA = [[48, [64, 67, 71, 74]], [50, [62, 65, 69, 72]], [55, [62, 65, 67, 71]], [48, [60, 64, 67, 71]], [45, [60, 64, 67, 69]], [50, [62, 65, 69, 72]], [43, [59, 62, 65, 69]], [48, [60, 64, 67, 71]]];
+const HOUSE = [[45, [60, 64, 69]], [41, [60, 65, 69]], [48, [60, 64, 67]], [43, [59, 62, 67]]];
+const NOIR = [[45, [57, 60, 64, 67]], [50, [57, 62, 65, 69]], [45, [57, 60, 64, 67]], [40, [56, 59, 62, 64]]];
+function kick(t, v){ aTone(AU.music, 120, t, .28, {vol:v, glide:42}); }
+function snare(t, v){ aNoise(AU.music, t, .16, {f:1900, q:.7, vol:v}); aTone(AU.music, 190, t, .08, {type:'triangle', vol:v * .4}); }
+function hat(t, v, open){ aNoise(AU.music, t, open ? .18 : .05, {type:'highpass', f:7500, vol:v}); }
+function stationStep(A, t, spb){   // one beat for the non-jazz stations; returns false for jazz
+  const k = A.station, beat = A.beat;
+  if(k === 'lofi'){ const [r, ch] = LOFI[A.bar % 4], sw = spb * .58;
+    if(beat === 0 || (beat === 2 && Math.random() < .4)) kick(t, .32); if(beat === 1 || beat === 3) snare(t + .02, .07); hat(t, .035); hat(t + sw, .022);
+    if(beat === 0) ch.forEach((m, i) => epiano(t + i * .03, m, spb * 3.6, .036)); if(beat === 0 || beat === 2) bass(t, r - 12 + 12, spb * 1.8);
+    if(Math.random() < .3) vibe(t + sw, ch[Math.floor(Math.random() * 4)] + 12, .022);
+    if(Math.random() < .5) aNoise(AU.music, t + Math.random() * spb, .02, {type:'highpass', f:3000, vol:.03});   // vinyl crackle
+    return true; }
+  if(k === 'bossa'){ const [r, ch] = BOSSA[Math.floor(A.bar / 1) % 8], e = spb / 2;
+    const pat = [1, 0, 0, 1, 0, 0, 1, 0]; for(let i = 0; i < 2; i++){ const st = beat * 2 + i; if(pat[st]) ch.forEach(m => epiano(t + i * e, m, e * 1.4, .03)); hat(t + i * e, .02); }
+    bass(t, beat % 2 ? r + 7 : r, spb * .9); if(beat === 0) aNoise(AU.music, t, .05, {f:900, q:6, vol:.05}); if(beat === 2) aNoise(AU.music, t + e, .05, {f:900, q:6, vol:.05});
+    if(A.solo && Math.random() < .35) vibe(t + e * Math.round(Math.random()), ch[Math.floor(Math.random() * 4)] + 12, .028);
+    return true; }
+  if(k === 'house'){ const [r, ch] = HOUSE[Math.floor(A.bar / 2) % 4], e = spb / 2;
+    kick(t, .38); hat(t + e, .05, true); if(beat === 1 || beat === 3) aNoise(AU.music, t, .12, {f:1500, q:.5, vol:.06});
+    bass(t + e, r, e * .9); if(beat % 2 === 1) ch.forEach(m => epiano(t + e, m + 12, e * .8, .026));
+    if(A.bar % 4 === 3 && beat === 3) aNoise(AU.music, t, spb, {f:800, q:2, vol:.04, attack:.5, sweep:5000});
+    return true; }
+  if(k === 'noir'){ const [r, ch] = NOIR[Math.floor(A.bar / 2) % 4], sw = spb * .66;
+    aNoise(AU.music, t, .3, {f:2400, q:.5, vol:beat % 2 ? .035 : .05, sweep:900}); bass(t, beat % 2 ? r + 7 : r, spb * 1.4);
+    if(beat === 0) ch.forEach(m => epiano(t + Math.random() * .03, m, spb * 3.5, .032));
+    if(A.solo && Math.random() < .3) vibe(t + sw, ch[Math.floor(Math.random() * 4)] + 12, .03);
+    return true; }
+  return false;
+}
+function setStation(k, by){
+  if(!STATIONS.some(x => x.k === k)) return; const changed = k !== station(); store('pokerStation', k);
+  if(AU.timer){ AU.station = k; AU.bar = 0; AU.beat = 0; }
+  const st = STATIONS.find(x => x.k === k);
+  if(by != null && changed) ptoast(st.e + ' ' + by + ' put on ' + st.n);
+  if(by != null && changed && !P.music && store('pokerMusic') !== '0') setMusic(true);
+}
+function radioSheet(){
+  openSheet((d, close) => {
+    const list = h('div', {style:'display:grid; gap:8px'}, STATIONS.map(x => { const b = h('button', {type:'button', class:'set-row', 'aria-pressed':String(P.music && station() === x.k)}, h('span', {class:'set-ic', text:x.e}), h('span', {class:'set-tx'}, h('b', {text:x.n}), h('small', {text:x.d})), h('span', {text:P.music && station() === x.k ? '▶' : ''}));
+      b.addEventListener('click', () => { setStation(x.k); if(!P.music) setMusic(true); psend({t:'emote', e:'♪' + x.k}); close(); }); return b; }));
+    const off = h('button', {type:'button', class:'btn btn-ghost', text:P.music ? 'Turn music off for me' : 'Music is off for me'}); off.addEventListener('click', () => { setMusic(false); close(); });
+    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Table radio'}), h('p', {class:'sub', style:'margin:0', text:'Pick a station and it changes for everyone at the table'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), list, h('div', {style:'margin-top:12px'}, off));
+  });
 }
 // room ambience: low murmur of a card room, the odd glass clink and chip shuffle
 function setAmbience(on){
@@ -2491,6 +2554,7 @@ function pconnect(){
     if(m.t === 'state') onTableState(m.s);
     else if(m.t === 'error'){ ptoast(m.error, 'err'); P.pendingEnter = false; }
     else if(m.t === 'peek') seatPeek(m.seat, m.on);
+    else if(m.t === 'emote' && /^♪/.test(m.e || '')){ const x = P.s && P.s.seats[m.seat]; setStation(m.e.slice(1), m.seat === (P.s && P.s.me) ? null : (x ? x.name : 'Someone')); }
     else if(m.t === 'emote'){ if(m.to != null) throwAt(m.seat, m.to, m.e); else floatEmote(m.seat, m.e); }
     else if(m.t === 'rtc') onRtc(m).catch(e => console.warn('call', e));
   };
@@ -2774,6 +2838,21 @@ function callButtons(){
   c.classList.toggle('on', RTC.cam); c.textContent = '📷'; c.title = RTC.cam ? 'Camera on (tap to turn off)' : 'Turn on your camera'; c.setAttribute('aria-pressed', String(RTC.cam));
   m.classList.toggle('on', RTC.mic); m.textContent = RTC.mic ? '🎙' : '🎙'; m.title = RTC.mic ? 'Mic on (tap to mute)' : 'Turn on your mic'; m.setAttribute('aria-pressed', String(RTC.mic));
 }
+// ---------- talking: avatars move their mouths to the mic audio ----------
+const TALK = {};
+function talkWatch(seat, stream){
+  const cur = TALK[seat]; if(cur && cur.stream === stream) return;
+  talkStop(seat); if(!stream || !stream.getAudioTracks().length) return;
+  try{ const A = audioBus(), ctx = A.ctx; const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser(); an.fftSize = 512; an.smoothingTimeConstant = .3; src.connect(an);
+    TALK[seat] = {stream, src, an, buf:new Uint8Array(an.fftSize), v:0}; }catch(e){}
+}
+function talkStop(seat){ const c = TALK[seat]; if(!c) return; try{ c.src.disconnect(); }catch(e){} delete TALK[seat]; }
+function talkLevel(seat){
+  const c = TALK[seat]; if(!c) return 0;
+  if(c.at !== performance.now()){ c.at = performance.now(); c.an.getByteTimeDomainData(c.buf); let sq = 0; for(let i = 0; i < c.buf.length; i++){ const d = (c.buf[i] - 128) / 128; sq += d * d; }
+    const rms = Math.sqrt(sq / c.buf.length), target = Math.min(1, Math.max(0, (rms - .015) * 9)); c.v += (target - c.v) * (target > c.v ? .6 : .18); }
+  return c.v;
+}
 function callUI(s){
   if(!P.seatEls) return;
   s.seats.forEach((x, j) => {
@@ -2784,16 +2863,17 @@ function callUI(s){
       if(!v){ v = document.createElement('video'); v.className = 'cv'; v.autoplay = true; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); el.append(v); }
       if(!au){ au = document.createElement('audio'); au.className = 'ca'; au.autoplay = true; el.append(au); }
       if(v.srcObject !== st){ v.srcObject = st; playMedia(v); }
-      if(au.srcObject !== st){ au.srcObject = st; au.volume = callVol(); playMedia(au); }
+      au.dataset.who = x.name; au.volume = callVol() * playerVol(x.name); if(au.srcObject !== st){ au.srcObject = st; playMedia(au); } if(x.mic) talkWatch(j, st); else talkStop(j);
       v.classList.toggle('vis', !!x.cam);
       if(!v._tap){ v._tap = 1; v.addEventListener('click', e => { e.stopPropagation(); v.classList.toggle('big'); }); }
       { const pr = el.offsetParent, r = el.getBoundingClientRect(), q = pr ? pr.getBoundingClientRect() : null; el.classList.toggle('cvl', !!q && r.left + r.width / 2 > q.left + q.width / 2); }
-    } else { if(v) v.remove(); if(au) au.remove(); }
+    } else { if(v) v.remove(); if(au) au.remove(); talkStop(j); }
     el.classList.toggle('micon', !!(x && x.mic));
   });
   const mb = (P.meEl || $('#pMe')); if(mb){ let v = mb.querySelector('video.cv');
     if(RTC.cam && RTC.stream){ if(!v){ v = document.createElement('video'); v.className = 'cv vis self'; v.muted = true; v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); mb.append(v); } if(v.srcObject !== RTC.stream){ v.srcObject = RTC.stream; v.play().catch(() => {}); } }
     else if(v) v.remove(); }
+  if(s.me >= 0){ if(RTC.mic && RTC.stream) talkWatch(s.me, RTC.stream); else talkStop(s.me); }
 }
 
 // ---------- settings: everything that isn't Cash out, camera or mic ----------
@@ -2829,6 +2909,7 @@ function settingsSheet(){
       h('div', {class:'set-group'}, h('div', {class:'set-h', text:'Sound'}),
         vol('🔉', 'Game volume', 'Music, sound effects and the dealer', 'pokerVol', 80, 125, () => { applyVolume(); sfx('chip'); }),
         vol('🎧', 'Players’ voices', 'How loud the others sound on mic', 'pokerCallVol', 100, 100, applyVolume),
+        (() => { const b = h('button', {type:'button', class:'set-row'}, h('span', {class:'set-ic', text:'📻'}), h('span', {class:'set-tx'}, h('b', {text:'Table radio'}), h('small', {text:(P.music ? 'Playing ' : 'Off for you. ') + STATIONS.find(x => x.k === station()).n + '. Anyone can change it for the table'})), h('span', {text:'›'})); b.addEventListener('click', () => { close(); radioSheet(); }); return b; })(),
         sw('🎵', 'Lounge music', 'Soft jazz while you play', P.music, on => setMusic(on)),
         sw('🗣', 'Dealer voice', 'Calls out the flop, turn, river, all-ins and winners', store('pokerVoice') !== '0', on => { store('pokerVoice', on ? '1' : '0'); if(on) dealerSay('Good luck, everyone.'); }),
         sw('🍸', 'Room ambience', 'Murmurs, clinking glasses, chips at other tables', P.ambience, on => { P.ambience = on; store('pokerAmbience', on ? '1' : '0'); setAmbience(on); }),
@@ -2864,7 +2945,7 @@ function toggleFull(force, layoutOnly){
   const on = force != null ? force : !room.classList.contains('full');
   if(!layoutOnly) store('pokerLayout', on ? 'full' : 'page');
   room.classList.toggle('full', on); document.body.classList.toggle('table-full', on);
-  const b = $('#pFull'); if(b){ b.textContent = on ? '✕' : '⛶'; b.title = on ? 'Exit full screen' : 'Full screen'; }
+  setTimeout(fullLabel, 300);
   try{
     if(on && !layoutOnly && !document.fullscreenElement && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(() => {});
     if(!on && document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -2872,6 +2953,8 @@ function toggleFull(force, layoutOnly){
 }
 document.addEventListener('selectstart', e => { if(e.target.closest && e.target.closest('.room') && !e.target.closest('input,textarea')) e.preventDefault(); });
 
+function fullLabel(){ const b = $('#pFull'); if(!b) return; const on = !!$('.room.full') && (!!document.fullscreenElement || !document.documentElement.requestFullscreen); b.textContent = on ? '⤡' : '⛶'; b.title = b.ariaLabel = on ? 'Exit full screen' : 'Full screen'; }
+document.addEventListener('fullscreenchange', fullLabel);
 document.addEventListener('keydown', e => { if(e.key === 'Escape' && $('.room.full') && !document.fullscreenElement) toggleFull(false); });
 
 // ---------- main render ----------
@@ -2935,6 +3018,8 @@ function buildRoom(root){
   botB.hidden = tableRoom() === 'main';
   const fs = h('button', {type:'button', class:'rbtn', id:'pFull', title:'Full screen', 'aria-label':'Full screen', text:'⛶'});
   const endB = h('button', {type:'button', class:'rbtn gear', id:'pEnd', 'aria-label':'End session', title:'End session', text:'🏁'}); endB.addEventListener('click', () => endSession());
+  const sessB = h('button', {type:'button', class:'rbtn gear', id:'pSess', 'aria-label':'This game: cash-ins and blinds', title:'This game: cash-ins and blinds', text:'🧾'}); sessB.addEventListener('click', sessionSheet);
+  const fullB = h('button', {type:'button', class:'rbtn gear', id:'pFull', 'aria-label':'Full screen', title:'Full screen', text:'⛶'}); fullB.addEventListener('click', () => { if(document.fullscreenElement){ document.exitFullscreen().catch(() => {}); return; } if(document.documentElement.requestFullscreen) toggleFull(true); else toggleFull(!$('.room.full')); }); setTimeout(fullLabel, 50);
   const gear = h('button', {type:'button', class:'rbtn gear', id:'pGear', 'aria-label':'Settings', title:'Settings', text:'⚙️'}); gear.addEventListener('click', settingsSheet);
   fs.addEventListener('click', () => toggleFull());
   if(store('pokerLayout') !== 'page') setTimeout(() => toggleFull(true, true), 0);
@@ -2942,7 +3027,7 @@ function buildRoom(root){
   setTimeout(uiScale, 0);   // the table takes the whole screen by default
   const board = h('div', {class:'pboard', id:'pBoard'}); for(let i = 0; i < 5; i++) board.append(h('div', {class:'slot'}));
   root.replaceChildren(h('div', {class:'room'},
-    h('div', {class:'room-top'}, h('div', {class:'rinfo', id:'pInfo'}), h('div', {class:'rbtns'}, vc, endB, gear, leave)),
+    h('div', {class:'room-top'}, h('div', {class:'rinfo', id:'pInfo'}), h('div', {class:'rbtns'}, vc, sessB, fullB, endB, gear, leave)),
     h('div', {class:'ptable-wrap fp', id:'pScene'}, h('div', {class:'p-lamp'}), h('div', {class:'center-msg', id:'pMsg'}),
       h('div', {class:'mebar', id:'pMe', hidden:true}, h('div', {class:'av'}, h('span', {class:'ini'}), h('i', {class:'ring'})), h('b', {class:'nm'}), h('span', {class:'stk num'}), h('span', {class:'tag'})),
       h('div', {class:'ptable', id:'pTable'},
@@ -2952,7 +3037,7 @@ function buildRoom(root){
       h('div', {class:'layer', id:'pBets'}), h('div', {class:'layer', id:'pSeats'}), h('div', {class:'layer fx', id:'pFx'}))),
     h('div', {class:'myhand', id:'pHand'}),
     h('div', {class:'actbar', id:'pAct'}),
-    h('div', {class:'ticker', id:'pTicker', 'aria-live':'polite', title:'Tap for the hand history', onclick:e => { const t = e.currentTarget; t.classList.toggle('open'); t.scrollTop = t.classList.contains('open') ? t.scrollHeight : 0; }})));
+    h('div', {class:'ticker', id:'pTicker', 'aria-live':'polite', title:'Tap for the hand history', onclick:e => { const t = e.currentTarget; t.classList.toggle('open'); t.scrollTop = t.parentNode.id === 'pScene' ? 0 : t.classList.contains('open') ? t.scrollHeight : 0; }, onwheel:e => { e.currentTarget._userAt = Date.now(); }, ontouchmove:e => { e.currentTarget._userAt = Date.now(); }})));
   placeLog();
   P.meEl = $('#pMe');
   const scene = $('#pScene');
@@ -3099,9 +3184,14 @@ function updateRoom(s){
   renderMyHand(s, sd); updateRead(s); renderActions(s); paintActs(s);
   { const mbx = (P.meEl || $('#pMe')), side = $('#pHand .hole-side'), scene = $('#pScene');
     if(mbx){ if(side && !side.contains(mbx)) side.prepend(mbx); else if(!side && scene && mbx.parentNode !== scene) scene.append(mbx); mbx.classList.toggle('inhand', !!side); } }
-  const tk = $('#pTicker'); const atEnd = tk.scrollHeight - tk.scrollTop - tk.clientHeight < 30;
-  const key = s.log.length + '|' + (s.log.length ? s.log[s.log.length - 1].t : '');
-  if(tk.dataset.k !== key){ tk.dataset.k = key; tk.replaceChildren(...s.log.map(l => h('div', {class:/ wins /.test(l.text) ? 'win' : /^Hand #/.test(l.text) ? 'hand' : /^(Flop|Turn|River):/.test(l.text) ? 'street' : '', text:l.text}))); if(atEnd || !tk.dataset.seen){ tk.scrollTop = tk.scrollHeight; tk.dataset.seen = '1'; } }
+  placeLog(); const tk = $('#pTicker'); const atEnd = tk.scrollHeight - tk.scrollTop - tk.clientHeight < 30;
+  const side = tk.parentNode && tk.parentNode.id === 'pScene';
+  const key = (side ? 'S' : '') + s.log.length + '|' + (s.log.length ? s.log[s.log.length - 1].t : '');
+  if(tk.dataset.k !== key){ tk.dataset.k = key; const rows = s.log.map(l => h('div', {class:/ wins /.test(l.text) ? 'win' : /^Hand #/.test(l.text) ? 'hand' : /^(Flop|Turn|River):/.test(l.text) ? 'street' : '', text:l.text}));
+    tk.classList.toggle('newtop', side); tk.replaceChildren(...(side ? rows.reverse() : rows));
+    const user = Date.now() - (tk._userAt || 0) < 8000;
+    if(side){ if(!user || !tk.dataset.seen) tk.scrollTop = 0; tk.dataset.seen = '1'; }
+    else if(atEnd || !tk.dataset.seen || !user){ tk.scrollTop = tk.scrollHeight; tk.dataset.seen = '1'; } }
   if(!tk.classList.contains('open')) tk.scrollTop = 0;
   if(P.gl) P.gl.sync(s, sd);
   rtcSync(s); callButtons();
@@ -3115,12 +3205,13 @@ function renderMyHand(s, sd){
   let cards = me && me.cards && (!me.folded || keep) ? me.cards : (sd && s.me >= 0 && sd.shown[s.me]) || null, folded = !!(me && me.folded && cards === me.cards);
   if(cards && s.hand) P.myLast = {no:s.hand.no, cards, folded};
   if(!cards && keep && !s.hand && P.myLast && s.lastHand && P.myLast.no === s.lastHand.no && P.myLast.folded){ cards = P.myLast.cards; folded = true; }
-  const k = cards ? cards.join() + (folded ? 'f' : '') : '';
+  const allin = !!(me && me.allIn && !folded);   // nothing left to decide: show them
+  const k = cards ? cards.join() + (folded ? 'f' : '') + (allin ? 'a' : '') : '';
   if(box.dataset.k !== k){
     box.dataset.k = k; box.replaceChildren();
     if(!cards){ box.classList.remove('has'); return; }
     box.classList.add('has');
-    const wrap = h('div', {class:'hole' + (folded ? ' faceup folded' : P.showCards || !(me && me.cards && !me.folded) ? ' faceup' : ''), id:'pHole', role:'button', tabIndex:0, 'aria-label':'Your cards. Press and hold to peek.'});
+    const wrap = h('div', {class:'hole' + (folded ? ' faceup folded' : P.showCards || allin || !(me && me.cards && !me.folded) ? ' faceup' : ''), id:'pHole', role:'button', tabIndex:0, 'aria-label':'Your cards. Press and hold to peek.'});
     cards.forEach((c, i) => wrap.append(h('div', {class:'hc d' + i}, cardEl(c, 'face'), cardEl('??', 'cover'))));
     const start = e => { e.preventDefault(); peek(true); };
     const stop = () => peek(false);
@@ -3129,7 +3220,7 @@ function renderMyHand(s, sd){
     wrap.addEventListener('touchstart', e => { e.preventDefault(); peek(true); }, {passive:false}); wrap.addEventListener('touchend', stop); wrap.addEventListener('touchcancel', stop);
     const tog = h('button', {type:'button', class:'eye', text:P.showCards ? '🙈 Hide my cards' : '👁 Keep face up'});
     tog.addEventListener('click', () => { P.showCards = !P.showCards; store('pokerShowCards', P.showCards ? '1' : '0'); wrap.classList.toggle('faceup', P.showCards); tog.textContent = P.showCards ? '🙈 Hide my cards' : '👁 Keep face up'; });
-    const peeks = +store('pokerPeeks') || 0, hintTxt = folded ? 'Folded' : P.showCards ? '' : peeks < 4 ? 'Hold to peek' : '';
+    const peeks = +store('pokerPeeks') || 0, hintTxt = folded ? 'Folded' : P.showCards || allin ? '' : 'Hold to peek';
     box.append(wrap, h('div', {class:'hole-side'}, hintTxt ? h('div', {class:'peek-hint', text:hintTxt}) : null, h('div', {class:'my-read', id:'pRead'})));
     if(P.dealAnim || (s.hand && P.dealtNo !== s.hand.no && me && me.cards && !folded && !sd)){
       // your cards arrive after the shuffle and after everyone before you
@@ -3180,9 +3271,18 @@ function seatPeek(seat, on){ const el = P.seatEls && P.seatEls[seat]; if(el) el.
 
 // ---------- actions ----------
 const LOG_MQ = matchMedia('(min-width:1100px) and (min-aspect-ratio:3/2)');
+// the side history only floats on the table when its corner is clear of the board, pot, seats and your hand
+function logFits(sc, tk){ if(!LOG_MQ.matches) return false; const S = sc.getBoundingClientRect(); if(!S.width) return false;
+  const pad = tk.parentNode === sc ? 0 : 14, w = Math.min(300, innerWidth * .22), T = {l:S.left + 12 - pad, r:S.left + 12 + w + pad, t:S.bottom - 12 - S.height * .36 - pad, b:S.bottom};
+  const hit = r => r.width > 0 && r.left < T.r && r.right > T.l && r.top < T.b && r.bottom > T.t;
+  const hole = $('#pHand.has .hole'); if(hole){ const r = hole.getBoundingClientRect(); P.logHand = {l:r.left - S.left, w:r.width, t:r.top - S.bottom, h:r.height}; }
+  const hd = P.logHand || {l:S.width / 2 - 300, w:600, t:-200, h:200};
+  if(hit({left:S.left + hd.l, right:S.left + hd.l + hd.w, top:S.bottom + hd.t, bottom:S.bottom + hd.t + hd.h, width:hd.w})) return false;
+  for(const e of document.querySelectorAll('#pBoard, #pPot, #pHand.has .hole-side, #pMe, #pSeats .seat .plate, #pSeats .seat .scards')) if(hit(e.getBoundingClientRect())) return false;
+  return true; }
 function placeLog(){ const tk = $('#pTicker'), sc = $('#pScene'), room = sc && sc.parentNode; if(!tk || !sc) return;
-  const want = LOG_MQ.matches ? sc : room; if(tk.parentNode !== want){ tk.classList.remove('open'); want.append(tk); } tk.scrollTop = tk.scrollHeight; }
-LOG_MQ.addEventListener('change', placeLog);
+  const want = logFits(sc, tk) ? sc : room; if(tk.parentNode !== want){ tk.classList.remove('open'); want.append(tk); tk.dataset.k = ''; } tk.scrollTop = want === sc ? 0 : tk.scrollHeight; }
+LOG_MQ.addEventListener('change', placeLog); { let q = 0; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(placeLog, 250); }); }
 function renderActions(s){
   const bar = $('#pAct'); const me = s.me >= 0 ? s.seats[s.me] : null; const o = s.options;
   const k = JSON.stringify([s.hand && s.hand.toAct, o, me && me.stack, me && me.sitOut, s.canDeal, !!s.nextHandAt, s.me, P.raiseOpen, s.lastHand && [s.lastHand.no, Object.keys(s.lastHand.shown || {}).length, !!s.lastHand.rabbit], s.hold, P.mucked, s.kick]);
@@ -3274,6 +3374,8 @@ function renderActions(s){
 function doAct(move){ P.raiseOpen = false; if(psend({t:'act', move})){ const bar = $('#pAct'); bar.querySelectorAll('button').forEach(b => b.disabled = true); } }
 function raisePanel(s, o){
   let to = o.minTo; const step = s.blinds.bb;
+  // bigger steps for bigger bets: 10s, then 50s, then 100s (never less than the big blind)
+  const bump = v => Math.max(step, v < 100 ? 10 : v < 500 ? 50 : 100);
   const val = h('input', {class:'rval num', type:'text', inputMode:'numeric', 'aria-label':'Amount'});
   val.addEventListener('focus', () => val.select());
   val.addEventListener('input', () => { const v = +String(val.value).replace(/[^0-9]/g, ''); if(v){ to = v; rng.value = Math.max(o.minTo, Math.min(o.maxTo, v)); go.textContent = (v >= o.maxTo ? 'All in ' : (o.currentBet ? 'Raise to ' : 'Bet ')) + peso(Math.max(o.minTo, Math.min(o.maxTo, v))); } });
@@ -3290,8 +3392,8 @@ function raisePanel(s, o){
   const seenV = new Set();
   const list = presets.map(([l, v]) => [l, Math.max(o.minTo, Math.min(o.maxTo, v))]).filter(([l, v]) => v < o.maxTo && !seenV.has(v) && seenV.add(v)).concat([['All in', o.maxTo]]);
   const pr = h('div', {class:'presets'}, list.map(([l, v]) => { const b = h('button', {type:'button', class:'chipbtn' + (l === 'All in' ? ' allin' : ''), 'data-v':v}, h('b', {text:l}), l === 'All in' || l === 'Min' ? null : h('small', {text:peso(v)})); b.addEventListener('click', () => { to = v; val.blur(); paint(); sfx('chip'); }); return b; }));
-  const minus = h('button', {type:'button', class:'cc-b', text:'−', 'aria-label':'Less'}); minus.addEventListener('click', () => { to -= step; paint(); });
-  const plus = h('button', {type:'button', class:'cc-b', text:'+', 'aria-label':'More'}); plus.addEventListener('click', () => { to += step; paint(); });
+  const minus = h('button', {type:'button', class:'cc-b', text:'−', 'aria-label':'Less'}); minus.addEventListener('click', () => { const st = bump(to - 1); to = Math.ceil(to / st) * st - st; paint(); });
+  const plus = h('button', {type:'button', class:'cc-b', text:'+', 'aria-label':'More'}); plus.addEventListener('click', () => { const st = bump(to); to = Math.floor(to / st) * st + st; paint(); });
   go.addEventListener('click', () => { paint(); }, true);
   go.addEventListener('click', () => doAct(to >= o.maxTo ? {type:'allin'} : {type:'raise', to}));
   paint();
@@ -3433,8 +3535,13 @@ function throwSheet(i){
     const rm = x.bot ? h('button', {type:'button', class:'btn btn-ghost', text:'Remove ' + x.name}) : null;
     const ask = Array.isArray(s.asks) && !x.bot && s.me >= 0 && s.me !== i ? h('button', {type:'button', class:'btn btn-ghost', text:'🪙 Ask ' + x.name + ' for chips'}) : null;
     if(ask) ask.addEventListener('click', () => { close(); askChipsSheet(i); });
+    let pv = null;
+    if(!x.bot && s.me !== i){ const cur = Math.round(playerVol(x.name) * 100), out = h('b', {class:'num', text:cur + '%'});
+      const r = h('input', {type:'range', min:0, max:100, step:5, value:cur, 'aria-label':x.name + ' voice volume', style:'flex:1; min-width:0; accent-color:var(--suit)'});
+      r.addEventListener('input', () => { store(pVolKey(x.name), r.value); out.textContent = r.value + '%'; applyVolume(); });
+      pv = h('div', {style:'display:grid; gap:6px; margin-top:14px'}, h('b', {text:'🎧 ' + x.name + '’s voice volume'}), h('div', {style:'display:flex; align-items:center; gap:10px'}, r, out)); }
     if(rm) rm.addEventListener('click', async () => { close(); if(await confirmBox('Remove ' + x.name + '?', 'Their chips are cashed out like any player leaving.', 'Remove bot', true, 'Keep')) psend({t:'kickbot', seat:i}); });
-    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Throw something at ' + x.name}), h('p', {class:'sub', style:'margin:0', text:'Everyone at the table sees it land'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), grid, ask, rm);
+    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Throw something at ' + x.name}), h('p', {class:'sub', style:'margin:0', text:'Everyone at the table sees it land'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), grid, pv, ask, rm);
   });
 }
 function askChipsSheet(i){
@@ -4292,7 +4399,10 @@ function makeGL(T, host){
       const by = ex === 'shock' ? .125 : ex === 'happy' ? .11 : ex === 'fierce' ? .085 : .098;
       b.rotation.z = lerp(b.rotation.z, Math.PI / 2 + rz, .2); b.position.y = lerp(b.position.y, by, .2); });
     // mouth
-    const mo = ex === 'shock' || ex === 'yawn' ? 'o' : ex === 'happy' ? 'grin' : ex === 'sad' ? 'frown' : ex === 'smug' ? 'smirk' : ex === 'fierce' || ex === 'think' || ex === 'meh' || ex === 'worried' ? 'flat' : ex === 'calm' ? 'smile' : md.mouth;
+    let mo = ex === 'shock' || ex === 'yawn' ? 'o' : ex === 'happy' ? 'grin' : ex === 'sad' ? 'frown' : ex === 'smug' ? 'smirk' : ex === 'fierce' || ex === 'think' || ex === 'meh' || ex === 'worried' ? 'flat' : ex === 'calm' ? 'smile' : md.mouth;
+    const lv = talkLevel(i);
+    if(lv > .08){ a.talkT = t; a.head.rotation.x += Math.sin(t * .019) * .05 * lv; }
+    if(t - (a.talkT || -1e9) < 160){ const ph = Math.floor(t / 95) % 3; mo = lv > .45 ? (ph ? 'o' : 'open') : lv > .14 ? (ph === 1 ? 'open' : 'flat') : 'flat'; }
     if(a.paintFace){ a.paintFace({ex, mouth:mo, lids, blink, gx:Math.round(Math.max(-1, Math.min(1, pdx / .008))), gy:Math.round(Math.max(-1, Math.min(1, pdy / .012)))}); }
     a.oMouth.visible = !a.paintFace && (mo === 'o' || mo === 'open'); a.smile.visible = !a.paintFace && (!a.oMouth.visible || mo === 'open');
     if(mo === 'open'){ a.oMouth.scale.set(.8, .7, .4); a.smile.visible = false; }
@@ -4622,9 +4732,9 @@ function makeGL(T, host){
     // keep the name plates and chip labels on top of the 3D people and stacks
     if(P.seatEls) for(const [i, el] of Object.entries(P.seatEls)){ const a = avs[i]; if(!a) continue; place(el, a.g.position.x, (a.real !== undefined ? 1.5 : 1.47) + a.inner.position.y, a.g.position.z);
       // keep the name plate and any shown cards fully on screen
-      let half = el.offsetWidth / 2; for(const c of el.children) if(c.offsetWidth) half = Math.max(half, c.offsetWidth / 2);
+      let half = el.offsetWidth / 2, up = 0; for(const c of el.children) if(c.offsetWidth){ half = Math.max(half, c.offsetWidth / 2); up = Math.min(up, c.offsetTop); }
       const x = parseFloat(el.style.left), lo = half + 6, hi = W - half - 6; if(lo < hi) el.style.left = Math.min(hi, Math.max(lo, x)) + 'px';
-      const top = el.offsetHeight + 66, y = parseFloat(el.style.top); if(y < top) el.style.top = top + 'px'; }
+      const top = el.offsetHeight + Math.max(70, 10 - up), y = parseFloat(el.style.top); if(y < top) el.style.top = top + 'px'; }
     const bl = $('#pBets'); if(bl) bl.querySelectorAll('.bet').forEach(el => { const b = bets[el.dataset.seat]; if(b) place(el, b.g.position.x, TY, b.g.position.z + .05); });
     const pl = $('#pPot'); if(pl && pot) place(pl, 0, TY, pot.position.z + .07);
   }
