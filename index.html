@@ -2346,7 +2346,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795878767';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1795879115';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3428,6 +3428,11 @@ function renderActions(s){
   const bar = $('#pAct'); const me = s.me >= 0 ? s.seats[s.me] : null; const o = s.options;
   const k = JSON.stringify([s.hand && s.hand.toAct, o, me && me.stack, me && me.sitOut, s.canDeal, !!s.nextHandAt, s.me, P.raiseOpen, s.lastHand && [s.lastHand.no, Object.keys(s.lastHand.shown || {}).length, !!s.lastHand.rabbit], s.hold, P.mucked, s.kick, s.myGhost, s.myPeekAsks, s.peekAsks]);
   const asks = (s.asks || []).filter(q => q.from === s.me || q.to === s.me);
+  // a request for my chips pops up so it can't be missed
+  for(const q of asks) if(q.from === s.me && !(P.askSeen || (P.askSeen = new Set())).has(q.id)){ P.askSeen.add(q.id); buzz([80, 60, 80]); sfx('pop');
+    openSheet((d, close) => { const yes = h('button', {type:'button', class:'btn btn-red', text:'Give ' + peso(q.amount)}), no = h('button', {type:'button', class:'btn btn-ghost', text:'No thanks'});
+      yes.addEventListener('click', () => { psend({t:'askreply', id:q.id, ok:true}); close(); }); no.addEventListener('click', () => { psend({t:'askreply', id:q.id, ok:false}); close(); });
+      d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'🪙 ' + q.toName + ' asks for ' + peso(q.amount)}), h('p', {class:'sub', style:'margin:0', text:'If you say yes, the chips go to them' + (s.hand ? ' when this hand ends' : ' now') + ', and in Settle up they pay you back.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), h('div', {class:'btn-row', style:'margin-top:14px'}, yes, no)); }); }
   const k2 = k + JSON.stringify(asks.map(q => q.id));
   if(bar.dataset.k === k2) return; bar.dataset.k = k2; bar.replaceChildren();
   for(const q of (s.peekAsks || [])){
