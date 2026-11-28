@@ -691,6 +691,7 @@
   .yt-t{display:grid; min-width:0} .yt-t b{font-size:.86rem; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical} .yt-t small{opacity:.65; font-size:.74rem}
   .yt-b{display:grid; gap:4px}
   .yt-now{display:flex; align-items:center; gap:8px; background:#FFF3D6; border:1.5px solid #E7C66A; border-radius:12px; padding:8px 10px} .yt-now > span{display:grid; flex:1; min-width:0} .yt-now b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .upd-bar{position:fixed; left:50%; top:10px; transform:translateX(-50%); z-index:99; border:0; border-radius:999px; padding:10px 18px; background:#FFD36E; color:#2A1800; font-weight:800; box-shadow:0 8px 24px rgba(0,0,0,.45); cursor:pointer}
   .gpad{position:absolute; right:12px; bottom:12px; z-index:7; display:grid; grid-template-columns:repeat(3, 44px); grid-template-rows:repeat(2, 44px); gap:6px; touch-action:none; user-select:none}
   .gp-b{border:0; border-radius:12px; background:rgba(255,255,255,.22); color:#fff; font-size:1.1rem; cursor:pointer; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); box-shadow:0 4px 12px rgba(0,0,0,.3); touch-action:none}
   .gp-b:active{background:rgba(255,255,255,.4)} .gp-U{grid-column:2; grid-row:1} .gp-L{grid-column:1; grid-row:2} .gp-D{grid-column:2; grid-row:2} .gp-R{grid-column:3; grid-row:2}
@@ -2336,6 +2337,9 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
+const BUILD = 'b1795875973';   // changes on every publish; the page checks for a newer one
+setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
+  if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
 const P = {ws:null, s:null, prev:null, lastEv:0, open:false, tries:0, token:'', skew:0, built:false, watching:false,
   showCards:store('pokerShowCards') === '1', sound:store('pokerSound') !== '0', showdown:null, rebuyFor:-1, status:null, pendingEnter:false, err:''};
@@ -3556,11 +3560,15 @@ function sessionSheet(){
     const rows = s.ledger.map(l => { const seat = s.seats.find(x => x && key(x.name) === key(l.name)); const tin = sum(l.ins), out = sum(l.outs) + (seat ? seat.stack + seat.pendingRebuy : 0); return {l, tin, out, net:out - tin, seat}; });
     const tbl = h('table', null, h('thead', null, h('tr', null, h('th', {text:'Player'}), h('th', {class:'r', text:'Cashed in'}), h('th', {class:'r', text:'Chips now'}), h('th', {class:'r', text:'Net'}))),
       h('tbody', null, rows.map(r => h('tr', null, h('td', null, r.l.name, r.seat ? null : h('span', {class:'gbadge', text:'left'})), h('td', {class:'r num', text:peso(r.tin) + (r.l.ins.length > 1 ? ' (' + r.l.ins.length + 'x)' : '')}), h('td', {class:'r num', text:peso(r.out)}), h('td', {class:'r num ' + cls(r.net), text:signed(r.net)})))));
+    // does it add up? cash-ins vs chips on the table, in the pot and already cashed out
+    const sumIn = rows.reduce((t, r) => t + r.tin, 0), inPot = s.hand ? s.hand.pot || 0 : 0, sumOut = rows.reduce((t, r) => t + r.out, 0) + inPot;
+    const ok = sumIn === sumOut;
+    const check = rows.length ? h('div', {class:'check ' + (ok ? 'ok' : 'bad'), style:'margin-top:10px'}, ok ? '✓ Balanced: ' + peso(sumIn) + ' cashed in, ' + peso(sumOut) + ' in chips' + (inPot ? ' (' + peso(inPot) + ' in the pot)' : '') : '⚠ Off by ' + peso(Math.abs(sumIn - sumOut)) + ': ' + peso(sumIn) + ' cashed in, ' + peso(sumOut) + ' in chips') : null;
     const fin = h('button', {type:'button', class:'btn btn-red sh-ok', text:s.finishing ? 'Ending after this hand…' : 'Finish the game and settle up', disabled:!!s.finishing || !rows.length});
     fin.addEventListener('click', async () => { close(); if(await confirmBox('Finish the game?', 'Everyone at the table cashes out with their chips, and it works out who pays who. ' + (s.hand ? 'The current hand gets played out first.' : ''), 'Finish game', false, 'Keep playing')) psend({t:'finish'}); });
     const bl = h('div', {class:'chips'}, [[5, 10], [10, 20], [20, 40], [50, 100]].map(([a, b]) => { const x = h('button', {type:'button', class:'chipbtn', text:'₱' + a + ' / ₱' + b, 'aria-pressed':String(s.blinds.sb === a && s.blinds.bb === b), disabled:!!s.hand}); x.addEventListener('click', () => { psend({t:'blinds', sb:a, bb:b}); close(); }); return x; }));
     d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'This game'}), h('p', {class:'sub', style:'margin:0', text:'Started ' + clock(s.session.started) + '. Everyone’s cash-ins, like the Settle up tab.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
-      rows.length ? h('div', {class:'tbl-wrap'}, tbl) : h('p', {class:'sub', text:'Nobody has cashed in yet.'}),
+      rows.length ? h('div', {class:'tbl-wrap'}, tbl) : h('p', {class:'sub', text:'Nobody has cashed in yet.'}), check,
       h('h3', {text:'Blinds'}), bl, s.hand ? h('p', {class:'note', text:'Change the blinds between hands.'}) : null,
       h('div', {class:'sh-foot', style:'margin-top:16px'}, fin));
   });
