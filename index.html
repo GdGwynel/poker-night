@@ -2346,7 +2346,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795880674';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1795880804';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3432,7 +3432,7 @@ function placeLog(){ const tk = $('#pTicker'), sc = $('#pScene'), room = sc && s
 LOG_MQ.addEventListener('change', placeLog); { let q = 0; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(placeLog, 250); }); }
 function renderActions(s){
   const bar = $('#pAct'); const me = s.me >= 0 ? s.seats[s.me] : null; const o = s.options;
-  const k = JSON.stringify([s.hand && s.hand.toAct, o, me && me.stack, me && me.sitOut, s.canDeal, !!s.nextHandAt, s.me, P.raiseOpen, s.lastHand && [s.lastHand.no, Object.keys(s.lastHand.shown || {}).length, !!s.lastHand.rabbit], s.hold, P.mucked, s.kick, s.myGhost, s.myPeekAsks, s.peekAsks]);
+  const k = JSON.stringify([s.hand && s.hand.toAct, o, me && me.stack, me && me.sitOut, s.canDeal, !!s.nextHandAt, s.me, P.raiseOpen, s.lastHand && [s.lastHand.no, Object.keys(s.lastHand.shown || {}).length, !!s.lastHand.rabbit], s.hold, P.mucked, s.kick, s.myGhost, s.myPeekAsks, s.peekAsks, s.taya, s.treat]);
   const asks = (s.asks || []).filter(q => q.from === s.me || q.to === s.me);
   // a request for my chips pops up so it can't be missed
   for(const q of asks) if(q.from === s.me && !(P.askSeen || (P.askSeen = new Set())).has(q.id)){ P.askSeen.add(q.id); buzz([80, 60, 80]); sfx('pop');
@@ -3441,6 +3441,15 @@ function renderActions(s){
       d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'🪙 ' + q.toName + ' asks for ' + peso(q.amount)}), h('p', {class:'sub', style:'margin:0', text:'If you say yes, the chips go to them now' + (s.hand ? ', from the chips you haven’t bet' : '') + ', and in Settle up they pay you back.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), h('div', {class:'btn-row', style:'margin-top:14px'}, yes, no)); }); }
   const k2 = k + JSON.stringify(asks.map(q => q.id));
   if(bar.dataset.k === k2) return; bar.dataset.k = k2; bar.replaceChildren();
+  if(s.taya && me){ const t = s.taya;
+    if(t.seat === s.me){
+      if(t.asked && P.tayaSeen !== t.name + t.by.join()){ P.tayaSeen = t.name + t.by.join(); buzz([80, 60, 80]); sfx('pop'); tayaSheet(s); }
+      const b = h('button', {type:'button', class:'btn btn-sm btn-red', text:t.asked ? 'Answer' : 'Treat them'}); b.addEventListener('click', () => tayaSheet(P.s));
+      bar.append(h('div', {class:'kickbar'}, h('span', {text:'🎉 ' + t.by.join(', ') + ': Taya mo naman kami! (' + t.by.length + '/' + t.need + ')'}), b));
+    } else { const voted = t.by.includes(me.name), vb = h('button', {type:'button', class:'btn btn-sm ' + (voted ? 'btn-ghost' : 'btn-red'), text:voted ? 'You asked' : 'Me too!', disabled:voted});
+      vb.addEventListener('click', () => { vb.disabled = true; psend({t:'tayavote', seat:t.seat}); });
+      bar.append(h('div', {class:'kickbar'}, h('span', {text:'🎉 Taya mo naman kami, ' + t.name + '! ' + t.by.length + ' of ' + t.need + (t.asked ? ', waiting for ' + t.name : '')}), vb)); } }
+  if(s.treat && me) bar.append(h('div', {class:'kickbar'}, h('span', {text:'🎉 ' + (s.seats[s.treat.from] ? s.seats[s.treat.from].name : 'Someone') + ' is treating everyone ' + peso(s.treat.each) + ' next hand'})));
   for(const q of (s.peekAsks || [])){
     const yes = h('button', {type:'button', class:'btn btn-sm btn-red', text:'Show them'}), no = h('button', {type:'button', class:'btn btn-sm btn-ghost', text:'No'});
     yes.addEventListener('click', () => { yes.disabled = no.disabled = true; psend({t:'gpeekreply', id:q.id, ok:true}); });
@@ -3712,13 +3721,26 @@ function throwSheet(i){
     const rm = x.bot ? h('button', {type:'button', class:'btn btn-ghost', text:'Remove ' + x.name}) : null;
     const ask = Array.isArray(s.asks) && !x.bot && s.me >= 0 && s.me !== i ? h('button', {type:'button', class:'btn btn-ghost', text:'🪙 Ask ' + x.name + ' for chips'}) : null;
     if(ask) ask.addEventListener('click', () => { close(); askChipsSheet(i); });
+    const taya = ('taya' in s) && !x.bot && s.me >= 0 && s.me !== i ? h('button', {type:'button', class:'btn btn-ghost', text:'🎉 Taya mo naman kami, ' + x.name + '!'}) : null;
+    if(taya) taya.addEventListener('click', () => { close(); psend({t:'tayavote', seat:i}); });
     let pv = null;
     if(!x.bot && s.me !== i){ const cur = Math.round(playerVol(x.name) * 100), out = h('b', {class:'num', text:cur + '%'});
       const r = h('input', {type:'range', min:0, max:100, step:5, value:cur, 'aria-label':x.name + ' voice volume', style:'flex:1; min-width:0; accent-color:var(--suit)'});
       r.addEventListener('input', () => { store(pVolKey(x.name), r.value); out.textContent = r.value + '%'; applyVolume(); });
       pv = h('div', {style:'display:grid; gap:6px; margin-top:14px'}, h('b', {text:'🎧 ' + x.name + '’s voice volume'}), h('div', {style:'display:flex; align-items:center; gap:10px'}, r, out)); }
     if(rm) rm.addEventListener('click', async () => { close(); if(await confirmBox('Remove ' + x.name + '?', 'Their chips are cashed out like any player leaving.', 'Remove bot', true, 'Keep')) psend({t:'kickbot', seat:i}); });
-    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Throw something at ' + x.name}), h('p', {class:'sub', style:'margin:0', text:'Everyone at the table sees it land'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), grid, pv, ask, rm);
+    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Throw something at ' + x.name}), h('p', {class:'sub', style:'margin:0', text:'Everyone at the table sees it land'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), grid, pv, ask, taya, rm);
+  });
+}
+function tayaSheet(s){
+  const t = s && s.taya, me = s && s.me >= 0 ? s.seats[s.me] : null; if(!t || !me || t.seat !== s.me) return;
+  const others = s.seats.filter((y, j) => y && j !== s.me).length, bb = s.blinds.bb;
+  openSheet((d, close) => {
+    const opts = [...new Set([bb, bb * 2, bb * 5, 50, 100])].filter(v => v * others <= me.stack).sort((a, b) => a - b);
+    const row = h('div', {class:'presets'}, opts.map(v => { const b = h('button', {type:'button', class:'chipbtn'}, h('b', {text:peso(v) + ' each'}), h('small', {text:peso(v * others) + ' total'})); b.addEventListener('click', () => { psend({t:'tayareply', ok:true, amount:v}); close(); }); return b; }));
+    const no = h('button', {type:'button', class:'btn btn-ghost', text:'Not this time'}); no.addEventListener('click', () => { psend({t:'tayareply', ok:false}); close(); });
+    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'🎉 Taya mo naman kami!'}), h('p', {class:'sub', style:'margin:0', text:t.by.join(', ') + ' want you to treat the table. Pick how much each player gets for the next hand. It’s a treat: nobody pays it back.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
+      opts.length ? row : h('p', {class:'sub', text:'You don’t have enough chips to treat everyone.'}), h('div', {style:'margin-top:12px'}, no));
   });
 }
 function askChipsSheet(i){
@@ -3813,6 +3835,9 @@ function handleEvent(ev, prev, s){
   } else if(ev.type === 'music'){ if(s.me < 0 || s.seats[s.me].name !== ev.name) ptoast('🎵 ' + ev.name + (ev.queued ? ' queued ' : ' put on ') + ev.title);
   } else if(ev.type === 'ask'){ if(s.me === ev.from){ ptoast('🪙 ' + ev.toName + ' is asking you for ' + peso(ev.amount)); try{ buzz([60, 40, 60]); }catch(e){} }
   } else if(ev.type === 'askno'){ if(s.me === ev.to && !ev.cancel) ptoast(ev.fromName + ' said no to your chip request');
+  } else if(ev.type === 'tayayes'){ ptoast('🎉 ' + ev.name + ' is treating the table: ' + peso(ev.each) + ' each!'); sfx('win'); dealerSay(ev.name + ' is treating the table!');
+  } else if(ev.type === 'tayano'){ ptoast(ev.name + ' said not this time 😅');
+  } else if(ev.type === 'tayavote' && ev.asked && s.me >= 0 && s.seats[s.me].name !== ev.name){ ptoast('🎉 Asked ' + ev.name + ' to treat the table');
   } else if(ev.type === 'giftlater'){ ptoast('🪙 ' + ev.fromName + ' will give ' + ev.toName + ' ' + peso(ev.amount) + ' when this hand ends');
   } else if(ev.type === 'gift'){ ptoast('🪙 ' + ev.fromName + ' gave ' + ev.toName + ' ' + peso(ev.amount));
   } else if(ev.type === 'kicked'){ ptoast(ev.name + ' was cashed out by a table vote');
