@@ -732,6 +732,11 @@
   .rpanel .cc-b{width:42px; height:42px}
   .presets{display:grid !important; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); gap:6px; width:100%; padding:2px; box-sizing:border-box} .presets .chipbtn{min-width:0; padding:6px 4px}
   .rpanel .btn{position:sticky; bottom:0; z-index:1; box-shadow:0 -8px 12px var(--paper)}
+  @media (min-width:900px) and (min-aspect-ratio:4/3){
+    .rpanel{max-width:860px; grid-template-columns:auto 1fr; align-items:center; column-gap:18px; row-gap:8px}
+    .rpanel .presets{grid-column:1 / -1}
+    .rpanel .btn{grid-column:1 / -1; position:static; box-shadow:none}
+  }
   .actbar{max-height:calc(100dvh - 120px); overflow-y:auto; overscroll-behavior:contain}
   .emotes{display:flex; gap:4px; flex-wrap:wrap; justify-content:center}
   .emo{border:0; background:var(--paper-2); border-radius:50%; width:38px; height:38px; font-size:1.2rem; cursor:pointer}
@@ -4559,7 +4564,8 @@ function makeGL(T, host){
     if(P.seatEls) for(const [i, el] of Object.entries(P.seatEls)){ const a = avs[i]; if(!a) continue; place(el, a.g.position.x, (a.real !== undefined ? 1.5 : 1.47) + a.inner.position.y, a.g.position.z);
       // keep the name plate and any shown cards fully on screen
       let half = el.offsetWidth / 2; for(const c of el.children) if(c.offsetWidth) half = Math.max(half, c.offsetWidth / 2);
-      const x = parseFloat(el.style.left), lo = half + 6, hi = W - half - 6; if(lo < hi) el.style.left = Math.min(hi, Math.max(lo, x)) + 'px'; }
+      const x = parseFloat(el.style.left), lo = half + 6, hi = W - half - 6; if(lo < hi) el.style.left = Math.min(hi, Math.max(lo, x)) + 'px';
+      const top = el.offsetHeight + 40, y = parseFloat(el.style.top); if(y < top) el.style.top = top + 'px'; }
     const bl = $('#pBets'); if(bl) bl.querySelectorAll('.bet').forEach(el => { const b = bets[el.dataset.seat]; if(b) place(el, b.g.position.x, TY, b.g.position.z + .05); });
     const pl = $('#pPot'); if(pl && pot) place(pl, 0, TY, pot.position.z + .07);
   }
