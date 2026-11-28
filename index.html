@@ -679,11 +679,19 @@
   .coach{display:grid; justify-items:center; text-align:center; gap:8px; padding:6px 4px 4px} .coach-ic{font-size:3rem} .coach h2{margin:0} .coach p{margin:0; max-width:32em; color:var(--ink-2)}
   .coach-dots{display:flex; gap:6px; margin:6px 0} .coach-dots i{width:8px; height:8px; border-radius:50%; background:#E2DBCF} .coach-dots i.on{background:var(--suit)}
   .emo-wrap{position:relative; display:inline-flex} .emo-wrap .emotes{position:absolute; bottom:calc(100% + 6px); right:0; display:none; background:var(--paper); padding:6px; border-radius:999px; box-shadow:0 8px 20px rgba(0,0,0,.3); z-index:8; gap:4px; flex-wrap:nowrap}
-  .emo-wrap .emotes.open{display:flex} .emo-tog{width:38px; height:38px}
+  .emo-wrap{flex-wrap:wrap; justify-content:center; align-items:center; gap:4px; max-width:100%}
+  .emo-wrap .emotes.open{display:flex; position:static; box-shadow:0 2px 8px rgba(0,0,0,.18); flex-wrap:wrap; justify-content:center; max-width:100%} .emo-tog{width:38px; height:38px}
   .wait-row{display:flex; align-items:center; justify-content:center; gap:10px; width:100%}
   .ticker{cursor:pointer} .ticker:not(.open){max-height:1.9em !important; overflow:hidden !important} .ticker:not(.open) div:not(:last-child){display:none}
   .ticker:not(.open)::after{content:'▴ history'; position:absolute; right:10px; bottom:6px; font-size:.68rem; opacity:.55}
   .ticker{position:relative}
+  /* wide screens: the history floats over the room, see-through, for everyone to follow */
+  .room .ptable-wrap > .ticker{position:absolute; left:12px; bottom:12px; height:auto !important; min-height:0; width:min(330px, 24vw); max-height:44% !important; overflow-y:auto !important; z-index:6; background:rgba(12,0,5,.42); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); border-color:rgba(255,255,255,.1); font-size:.8rem; text-shadow:0 1px 2px rgba(0,0,0,.6)}
+  .room .ptable-wrap > .ticker:not(.open) div:not(:last-child){display:block}
+  .room .ptable-wrap > .ticker:not(.open)::after{content:none}
+  .room .ptable-wrap > .ticker.open{max-height:1.9em !important; overflow:hidden !important}
+  .room .ptable-wrap > .ticker.open div:not(:last-child){display:none}
+  .room .ptable-wrap > .ticker.open::after{content:'▸ history'; position:absolute; right:10px; bottom:6px; font-size:.68rem; opacity:.55}
   .btn-row{display:flex; gap:8px; justify-content:center; flex-wrap:wrap}
   .pboard .pc.win{box-shadow:0 0 0 3px var(--gold), 0 0 18px rgba(243,216,145,.8)}
   @media all{
@@ -2933,6 +2941,7 @@ function buildRoom(root){
     h('div', {class:'myhand', id:'pHand'}),
     h('div', {class:'actbar', id:'pAct'}),
     h('div', {class:'ticker', id:'pTicker', 'aria-live':'polite', title:'Tap for the hand history', onclick:e => { const t = e.currentTarget; t.classList.toggle('open'); t.scrollTop = t.classList.contains('open') ? t.scrollHeight : 0; }})));
+  placeLog();
   P.meEl = $('#pMe');
   const scene = $('#pScene');
   glStart(scene);
@@ -3158,6 +3167,10 @@ function peek(on){
 function seatPeek(seat, on){ const el = P.seatEls && P.seatEls[seat]; if(el) el.classList.toggle('peeking', on); if(P.gl) P.gl.peek(seat, on); }
 
 // ---------- actions ----------
+const LOG_MQ = matchMedia('(min-width:1100px) and (min-aspect-ratio:3/2)');
+function placeLog(){ const tk = $('#pTicker'), sc = $('#pScene'), room = sc && sc.parentNode; if(!tk || !sc) return;
+  const want = LOG_MQ.matches ? sc : room; if(tk.parentNode !== want){ tk.classList.remove('open'); want.append(tk); } tk.scrollTop = tk.scrollHeight; }
+LOG_MQ.addEventListener('change', placeLog);
 function renderActions(s){
   const bar = $('#pAct'); const me = s.me >= 0 ? s.seats[s.me] : null; const o = s.options;
   const k = JSON.stringify([s.hand && s.hand.toAct, o, me && me.stack, me && me.sitOut, s.canDeal, !!s.nextHandAt, s.me, P.raiseOpen, s.lastHand && [s.lastHand.no, Object.keys(s.lastHand.shown || {}).length, !!s.lastHand.rabbit], s.hold, P.mucked, s.kick]);
