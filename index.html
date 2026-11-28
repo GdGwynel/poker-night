@@ -693,6 +693,7 @@
   .yt-now{display:flex; align-items:center; gap:8px; background:#FFF3D6; border:1.5px solid #E7C66A; border-radius:12px; padding:8px 10px} .yt-now > span{display:grid; flex:1; min-width:0} .yt-now b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .upd-bar{position:fixed; left:50%; top:10px; transform:translateX(-50%); z-index:99; border:0; border-radius:999px; padding:10px 18px; background:#FFD36E; color:#2A1800; font-weight:800; box-shadow:0 8px 24px rgba(0,0,0,.45); cursor:pointer}
   .ghost-note{background:rgba(220,228,255,.16); color:#E6EBFF; border:1px solid rgba(220,228,255,.3); border-radius:999px; padding:2px 10px; font-size:.78rem; font-weight:700; white-space:nowrap}
+  .splat.onme{font-size:9rem !important; opacity:.9}
   .gpad{position:absolute; right:12px; bottom:12px; z-index:7; display:grid; grid-template-columns:repeat(3, 44px); grid-template-rows:repeat(2, 44px); gap:6px; touch-action:none; user-select:none}
   .gp-b{border:0; border-radius:12px; background:rgba(255,255,255,.22); color:#fff; font-size:1.1rem; cursor:pointer; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); box-shadow:0 4px 12px rgba(0,0,0,.3); touch-action:none}
   .gp-b:active{background:rgba(255,255,255,.4)} .gp-U{grid-column:2; grid-row:1} .gp-L{grid-column:1; grid-row:2} .gp-D{grid-column:2; grid-row:2} .gp-R{grid-column:3; grid-row:2}
@@ -2338,7 +2339,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795876315';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1795876710';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3706,14 +3707,17 @@ function throwAt(from, to, e){
   const elOf = i => P.s && i === P.s.me ? (P.meEl || $('#pMe')) : P.seatEls && P.seatEls[i];
   const a = elOf(from), b = elOf(to); if(!b) return;
   const R0 = sc.getBoundingClientRect(), rb = b.getBoundingClientRect(), ra = a ? a.getBoundingClientRect() : {left:R0.left + R0.width / 2, top:R0.bottom, width:0, height:0};
-  const x0 = ra.left - R0.left + ra.width / 2, y0 = ra.top - R0.top + ra.height / 2, x1 = rb.left - R0.left + rb.width / 2, y1 = rb.top - R0.top + rb.height / 2;
+  // aim at their face in the 3D room (or straight at your screen when it's you)
+  const fa = P.gl && P.gl.face ? P.gl.face(from) : null, fb = P.gl && P.gl.face ? P.gl.face(to) : null, meHit = P.s && to === P.s.me;
+  const x0 = fa ? fa[0] - R0.left : ra.left - R0.left + ra.width / 2, y0 = fa ? fa[1] - R0.top : ra.top - R0.top + ra.height / 2;
+  const x1 = meHit ? R0.width / 2 : fb ? fb[0] - R0.left : rb.left - R0.left + rb.width / 2, y1 = meHit ? R0.height * .5 : fb ? fb[1] - R0.top : rb.top - R0.top + rb.height / 2;
   const fl = h('span', {class:'thrown', text:e}); sc.append(fl);
   const peak = Math.min(y0, y1) - 90, spin = (Math.random() < .5 ? -1 : 1) * 540;
   const anim = fl.animate([{transform:`translate(${x0}px,${y0}px) rotate(0deg) scale(.6)`}, {transform:`translate(${(x0 + x1) / 2}px,${peak}px) rotate(${spin / 2}deg) scale(1.3)`}, {transform:`translate(${x1}px,${y1}px) rotate(${spin}deg) scale(1)`}], {duration:reduceMotion() ? 1 : 700, easing:'cubic-bezier(.3,.1,.5,1)', fill:'forwards'});
   sfx('fold');
   anim.onfinish = () => {
     fl.remove();
-    const splat = h('span', {class:'splat', text:e}); splat.style.left = x1 + 'px'; splat.style.top = y1 + 'px'; sc.append(splat); setTimeout(() => splat.remove(), 1500);
+    const splat = h('span', {class:'splat' + (meHit ? ' onme' : ''), text:e}); splat.style.left = x1 + 'px'; splat.style.top = y1 + 'px'; sc.append(splat); setTimeout(() => splat.remove(), 1500);
     if(e === '🍅' || e === '🐟'){ sfx('fold'); sfx('check'); } else if(e === '🍺' || e === '👑') sfx('clack'); else sfx('pop');
     if(b){ b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
     if(P.gl) try{ P.gl.react(to, 'emote', {e}); }catch(x){}
@@ -4833,6 +4837,7 @@ function makeGL(T, host){
     frameCamera();
   }
   function peek(seat, on){ const a = avs[seat]; if(a) a.peek = on; }
+  function face(seat){ const a = avs[seat]; if(!a || !a.head || !a.g.visible) return null; a.head.getWorldPosition(v3); const [x, y, ok] = project(v3.x, v3.y + .02, v3.z); if(!ok) return null; const r = host.getBoundingClientRect(); return [r.left + x, r.top + y]; }
   // ---------- ghosts: people watching float around the room ----------
   const ghosts = {}; let ghostCam = null;
   const ghostMat = new T.MeshStandardMaterial({color:0xf4f6ff, emissive:0x8899cc, emissiveIntensity:.35, transparent:true, opacity:.5, roughness:.4, depthWrite:false});
@@ -4923,7 +4928,7 @@ function makeGL(T, host){
     R.dispose(); if(cv.parentNode) cv.remove(); if(P.gl && P.gl.canvas === cv) P.gl = null;
   }
   resize();
-  return {canvas:cv, sync, fly, peek, enter, dispose, react, cue, setGhosts, mood:i => avs[i] && avs[i].mood, debug:() => ({W, H, portrait, avs:Object.keys(avs).length, board:board.length, calls:R.info.render.calls})};
+  return {canvas:cv, sync, fly, peek, enter, dispose, react, cue, setGhosts, face, mood:i => avs[i] && avs[i].mood, debug:() => ({W, H, portrait, avs:Object.keys(avs).length, board:board.length, calls:R.info.render.calls})};
 }
 
 // ===== Routing & boot =====
