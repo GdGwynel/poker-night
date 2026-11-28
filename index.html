@@ -2347,7 +2347,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795883239';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1795884138';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3610,8 +3610,8 @@ function sessionSheet(){
     const rows = s.ledger.map(l => { const seat = s.seats.find(x => x && key(x.name) === key(l.name)); const chips = seat ? seat.stack + seat.pendingRebuy : 0, outs = sum(l.outs), tin = sum(l.ins), got = sum(l.got || []), gave = sum(l.gave || []);
       return {l, tin, chips, outs, got, gave, out:chips + outs, net:chips + outs - tin + gave - got, seat}; });
     const anyLoan = rows.some(r => r.got || r.gave);
-    const loanTxt = r => r.got && r.gave ? signed(r.gave - r.got) : r.got ? '−' + peso(r.got) + ' owed' : r.gave ? '+' + peso(r.gave) + ' lent' : '';
-    const tbl = h('table', null, h('thead', null, h('tr', null, h('th', {text:'Player'}), h('th', {class:'r', text:'Cashed in'}), h('th', {class:'r', text:'Chips'}), anyLoan ? h('th', {class:'r', text:'Chips lent'}) : null, h('th', {class:'r', text:'Net'}))),
+    const loanTxt = r => r.got && r.gave ? signed(r.gave - r.got) : r.got ? peso(r.got) + ' received' : r.gave ? peso(r.gave) + ' given' : '';
+    const tbl = h('table', null, h('thead', null, h('tr', null, h('th', {text:'Player'}), h('th', {class:'r', text:'Cashed in'}), h('th', {class:'r', text:'Chips'}), anyLoan ? h('th', {class:'r', text:'Given'}) : null, h('th', {class:'r', text:'Net'}))),
       h('tbody', null, rows.map(r => h('tr', null, h('td', null, r.l.name, r.seat ? null : h('span', {class:'gbadge', text:'left'})),
         h('td', {class:'r num', text:peso(r.tin) + (r.l.ins.length > 1 ? ' (' + r.l.ins.length + 'x)' : '')}),
         h('td', {class:'r num'}, peso(r.chips), r.outs ? h('small', {style:'display:block; opacity:.65; font-size:.72rem', text:'+ ' + peso(r.outs) + ' cashed out'}) : null),
