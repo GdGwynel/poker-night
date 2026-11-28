@@ -692,6 +692,7 @@
   .yt-b{display:grid; gap:4px}
   .yt-now{display:flex; align-items:center; gap:8px; background:#FFF3D6; border:1.5px solid #E7C66A; border-radius:12px; padding:8px 10px} .yt-now > span{display:grid; flex:1; min-width:0} .yt-now b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .upd-bar{position:fixed; left:50%; top:10px; transform:translateX(-50%); z-index:99; border:0; border-radius:999px; padding:10px 18px; background:#FFD36E; color:#2A1800; font-weight:800; box-shadow:0 8px 24px rgba(0,0,0,.45); cursor:pointer}
+  .ghost-note{background:rgba(220,228,255,.16); color:#E6EBFF; border:1px solid rgba(220,228,255,.3); border-radius:999px; padding:2px 10px; font-size:.78rem; font-weight:700; white-space:nowrap}
   .gpad{position:absolute; right:12px; bottom:12px; z-index:7; display:grid; grid-template-columns:repeat(3, 44px); grid-template-rows:repeat(2, 44px); gap:6px; touch-action:none; user-select:none}
   .gp-b{border:0; border-radius:12px; background:rgba(255,255,255,.22); color:#fff; font-size:1.1rem; cursor:pointer; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); box-shadow:0 4px 12px rgba(0,0,0,.3); touch-action:none}
   .gp-b:active{background:rgba(255,255,255,.4)} .gp-U{grid-column:2; grid-row:1} .gp-L{grid-column:1; grid-row:2} .gp-D{grid-column:2; grid-row:2} .gp-R{grid-column:3; grid-row:2}
@@ -2337,7 +2338,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795876127';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1795876315';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -2651,6 +2652,7 @@ function onTableState(s){
   P.skew = s.now - Date.now();
   P.prev = P.s; P.s = s;
   const ev = s.event;
+  if(s.me >= 0 && P.prev && Array.isArray(s.ghosts)){ const was = new Set((P.prev.ghosts || []).map(g => g.id)); for(const g of s.ghosts) if(!was.has(g.id)) ptoast('👻 ' + g.name + ' is watching as a ghost and can see everyone’s cards'); }
   if(P.pendingEnter && s.me >= 0){ P.pendingEnter = false; playEnter(s.seats[s.me].name); }
   if(s.me < 0 && P.prev && P.prev.me >= 0) P.built = false;   // left the table
   renderPlay();
@@ -3174,6 +3176,7 @@ function updateRoom(s){
     h('b', {text:h_ ? 'Hand #' + h_.no : sd ? 'Hand #' + s.handNo + ' finished' : 'Between hands'}),
     h('span', {text:'Blinds ' + peso(s.blinds.sb) + ' / ' + peso(s.blinds.bb)}),
     h('span', {class:'conn ' + (P.open ? 'on' : 'off'), text:P.open ? 'Live' : 'Reconnecting…'}),
+    (s.ghosts || []).length && s.me >= 0 ? h('span', {class:'ghost-note', title:'Ghosts watching can see everyone’s cards', text:'👻 ' + (s.ghosts.length === 1 ? s.ghosts[0].name + ' sees all cards' : s.ghosts.length + ' ghosts see all cards')}) : null,
     s.finishing ? h('span', {class:'conn off', text:'Last hand'}) : '');
   $('#pLeave').hidden = me < 0;
   const mb = (P.meEl || $('#pMe')), mx = me >= 0 ? s.seats[me] : null; mb.hidden = !mx;
@@ -3431,7 +3434,7 @@ function renderActions(s){
     if(s.myGhost){
       const off = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Stop being a ghost'}); off.addEventListener('click', () => psend({t:'ghost', off:true}));
       const ask = (s.myPeekAsks || []).length ? h('div', {class:'kickbar'}, h('span', {text:'👀 Waiting for ' + s.myPeekAsks.map(i => s.seats[i] ? s.seats[i].name : '').filter(Boolean).join(', ') + ' to say yes'})) : null;
-      bar.append(ask || '', h('div', {class:'act-msg', text:'👻 You’re a ghost. Move with the arrows' + (matchMedia('(pointer:fine)').matches ? ' or WASD' : '') + ', 🎙 to talk, tap a player to ask to see their cards.'}), h('div', {class:'btn-row'}, sit, off));
+      bar.append(ask || '', h('div', {class:'act-msg', text:'👻 You’re a ghost and can see everyone’s cards. Move with the arrows' + (matchMedia('(pointer:fine)').matches ? ' or WASD' : '') + ', 🎙 to talk.'}), h('div', {class:'btn-row'}, sit, off));
     } else if(Array.isArray(s.ghosts)){
       const gb = h('button', {type:'button', class:'btn btn-ghost', text:'👻 Be a ghost'}); gb.addEventListener('click', () => { P.gpos = P.gpos || {a:Math.PI, d:.3}; psend({t:'ghost', name:store('pokerName') || 'Ghost', look:P.look || 0}); });
       bar.append(h('div', {class:'act-msg', text:'You’re watching.'}), h('div', {class:'btn-row'}, sit, gb));
@@ -3666,7 +3669,7 @@ function throwSheet(i){
   if(s.me < 0){ if(!s.myGhost){ ptoast('Be a ghost first to ask ' + x.name + '.'); return; }
     openSheet((d, close) => { const inH = x.inHand && !x.folded, b = h('button', {type:'button', class:'btn btn-red', text:'👀 Ask ' + x.name + ' to see their cards', disabled:!inH});
       b.addEventListener('click', () => { psend({t:'gpeekask', seat:i}); close(); ptoast('Asked ' + x.name); });
-      d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:x.name}), h('p', {class:'sub', style:'margin:0', text:inH ? 'They have to say yes. You see them for this hand only, nobody else does.' : 'They’re not in this hand right now.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), b); });
+      d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:x.name}), h('p', {class:'sub', style:'margin:0', text:inH ? 'As a ghost you can see their cards, shown under their name.' : 'They’re not in this hand right now.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close}))); });
     return; }
   openSheet((d, close) => {
     const grid = h('div', {class:'throw-grid'}, THROWS.map(([e, l]) => { const b = h('button', {type:'button', class:'throw-b'}, h('span', {text:e}), h('small', {text:l})); b.addEventListener('click', () => { psend({t:'emote', e, to:i}); close(); }); return b; }));
