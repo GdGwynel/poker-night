@@ -1282,6 +1282,8 @@ async function api(body){
   return j;
 }
 function applyState(j){
+  // a poll whose dates have all passed is finished: it no longer counts as the next game
+  if('poll' in j && j.poll && (j.poll.slots || []).length){ const today = ymdOf(new Date()); if(j.poll.slots.every(x => String(x.when || '').slice(0, 10) < today)){ S.pastPoll = j.poll; j = Object.assign({}, j, {poll:null}); } else S.pastPoll = null; }
   if('poll' in j){ S.poll = j.poll; S.votes = j.votes || []; S.sessions = j.sessions || []; S.loaded = true; S.live = 'live' in j ? j.live : undefined; }
 }
 async function load(){
@@ -1298,7 +1300,7 @@ function renderHeader(){
   if(p){
     const host = topHost();
     el.append('Next game: ', h('b', {text:p.slots.map(s => fmtWhen(s.when)).join(' / ') + (host ? ' · at ' + host + '’s' : '')}));
-  } else el.textContent = 'No game scheduled yet.';
+  } else { el.textContent = 'No game scheduled yet.'; if(S.pastPoll) el.append(' Last game: ', h('b', {text:S.pastPoll.slots.map(x => fmtWhen(x.when)).join(' / ')})); }
 }
 
 // ===== Schedule =====
@@ -1377,7 +1379,7 @@ function renderSchedule(){
   renderHero();
   if(!S.loaded){ pollCard.append(h('div', {class:'empty', text:'Loading the poll…'})); return; }
   if(!p){
-    pollCard.append(h('h2', {text:'No poll yet'}), h('p', {class:'sub', text:'The host can start this Saturday’s poll under Host tools below.'}));
+    pollCard.append(h('h2', {text:S.pastPoll ? 'That game’s done' : 'No poll yet'}), h('p', {class:'sub', text:(S.pastPoll ? fmtWhen(S.pastPoll.slots[0].when) + ' has passed. ' : '') + 'The host can start the next poll under Host tools below.'}));
     voteCard.hidden = true; renderHostTools(); return;
   }
   const best = p.slots.length > 1 ? bestSlot() : null;
@@ -2084,7 +2086,7 @@ function renderLive(){
 
   // ----- No game yet -----
   if(!L){
-    const pollDate = S.poll && S.poll.slots[0] ? S.poll.slots[0].when.slice(0, 10) : '';
+    const PP = S.poll || S.pastPoll, pollDate = PP && PP.slots[0] ? PP.slots[0].when.slice(0, 10) : '';
     const date = h('input', {type:'date', id:'liveDate'}); date.value = pollDate || today();
     let grp = currentGroup();
     const gsel = groupPicker('liveGroup', grp, g => { grp = g; setGroup(g); });
@@ -2190,7 +2192,7 @@ function renderLive(){
       const addSec = h('div', {class:'add-sec'}, h('h3', {text:'Add a player'}), h('div', {class:'addp'}, inp, add));
       const inNames = new Set(L.players.map(key));
       // Poll voters first, then regulars (2+ games), most games first
-      let sugg = []; if(S.poll && S.poll.slots[0] && key(groupOf(L)) === key(DEFAULT_GROUP)){ const t = slotTally(S.poll.slots[0].id); sugg = [...t.yes, ...t.maybe]; }
+      let sugg = []; const PQ = S.poll || S.pastPoll; if(PQ && PQ.slots[0] && key(groupOf(L)) === key(DEFAULT_GROUP)){ const t = slotTally(PQ.slots[0].id); sugg = [...t.yes, ...t.maybe]; }
       sugg = sugg.concat(standings(S.sessions.filter(x => key(groupOf(x)) === key(groupOf(L)))).filter(p => p.games >= 2).sort((a, b) => b.games - a.games || a.name.localeCompare(b.name)).map(p => p.name));
       const seen = new Set(); sugg = sugg.filter(n => { const k = key(n); if(seen.has(k) || inNames.has(k)) return false; seen.add(k); return true; }).slice(0, 30);
       if(sugg.length){
