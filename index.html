@@ -2339,7 +2339,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795876710';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1795877067';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3330,9 +3330,9 @@ function renderMyHand(s, sd){
     box.classList.add('has');
     const wrap = h('div', {class:'hole' + (folded ? ' faceup folded' : P.showCards || allin || !(me && me.cards && !me.folded) ? ' faceup' : ''), id:'pHole', role:'button', tabIndex:0, 'aria-label':'Your cards. Press and hold to peek.'});
     cards.forEach((c, i) => wrap.append(h('div', {class:'hc d' + i}, cardEl(c, 'face'), cardEl('??', 'cover'))));
-    const start = e => { e.preventDefault(); peek(true); };
+    const start = e => { e.preventDefault(); try{ wrap.setPointerCapture(e.pointerId); }catch(x){} peek(true); };   // capture: the hand can shift as the read appears, keep peeking anyway
     const stop = () => peek(false);
-    wrap.addEventListener('pointerdown', start); wrap.addEventListener('pointerup', stop); wrap.addEventListener('pointerleave', stop); wrap.addEventListener('pointercancel', stop);
+    wrap.addEventListener('pointerdown', start); wrap.addEventListener('pointerup', stop); wrap.addEventListener('lostpointercapture', stop); wrap.addEventListener('pointercancel', stop); addEventListener('blur', stop);
     wrap.addEventListener('contextmenu', e => e.preventDefault());
     wrap.addEventListener('touchstart', e => { e.preventDefault(); peek(true); }, {passive:false}); wrap.addEventListener('touchend', stop); wrap.addEventListener('touchcancel', stop);
     const tog = h('button', {type:'button', class:'eye', text:P.showCards ? '🙈 Hide my cards' : '👁 Keep face up'});
