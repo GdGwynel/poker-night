@@ -2323,10 +2323,13 @@ const tableRoom = () => (new URLSearchParams(location.search).get('room') || '')
 const reduceMotion = () => store('pokerCalm') === '1';
 // phone buzz, if the phone allows it
 // the dealer calls the action out loud
+const gameVol = () => { const v = +store('pokerVol'); return (isFinite(v) && store('pokerVol') != null ? v : 80) / 80; };
+const callVol = () => { const v = +store('pokerCallVol'); return Math.min(1, (isFinite(v) && store('pokerCallVol') != null ? v : 100) / 100); };
+function applyVolume(){ try{ if(AU.master) AU.master.gain.value = gameVol(); }catch(e){} document.querySelectorAll('audio.ca').forEach(a => { a.volume = callVol(); }); }
 function dealerSay(text, urgent){
   try{
     if(store('pokerVoice') === '0' || !window.speechSynthesis || document.hidden || $('#view-play').hidden) return;
-    const u = new SpeechSynthesisUtterance(text); u.rate = urgent ? 1.12 : 1.02; u.pitch = .85; u.volume = .9;
+    const u = new SpeechSynthesisUtterance(text); u.rate = urgent ? 1.12 : 1.02; u.pitch = .85; u.volume = Math.min(1, .9 * gameVol());
     const vs = speechSynthesis.getVoices(), pick = vs.find(x => /en(-|_)(GB|AU|US)/i.test(x.lang) && /male|daniel|google uk|arthur|george/i.test(x.name)) || vs.find(x => /^en/i.test(x.lang));
     if(pick) u.voice = pick;
     if(urgent) speechSynthesis.cancel(); speechSynthesis.speak(u);
@@ -2353,7 +2356,7 @@ function audioBus(){
   if(AU.ctx) return AU;
   AC = AC || new (window.AudioContext || window.webkitAudioContext)();
   const ctx = AU.ctx = AC;
-  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; comp.connect(ctx.destination);
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; AU.master = ctx.createGain(); AU.master.gain.value = gameVol(); comp.connect(AU.master); AU.master.connect(ctx.destination);
   // small room reverb from a generated impulse
   const len = ctx.sampleRate * 1.8, ir = ctx.createBuffer(2, len, ctx.sampleRate);
   for(let c = 0; c < 2; c++){ const d = ir.getChannelData(c); for(let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2); }
@@ -2781,7 +2784,7 @@ function callUI(s){
       if(!v){ v = document.createElement('video'); v.className = 'cv'; v.autoplay = true; v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); el.append(v); }
       if(!au){ au = document.createElement('audio'); au.className = 'ca'; au.autoplay = true; el.append(au); }
       if(v.srcObject !== st){ v.srcObject = st; playMedia(v); }
-      if(au.srcObject !== st){ au.srcObject = st; playMedia(au); }
+      if(au.srcObject !== st){ au.srcObject = st; au.volume = callVol(); playMedia(au); }
       v.classList.toggle('vis', !!x.cam);
       if(!v._tap){ v._tap = 1; v.addEventListener('click', e => { e.stopPropagation(); v.classList.toggle('big'); }); }
       { const pr = el.offsetParent, r = el.getBoundingClientRect(), q = pr ? pr.getBoundingClientRect() : null; el.classList.toggle('cvl', !!q && r.left + r.width / 2 > q.left + q.width / 2); }
@@ -2808,6 +2811,13 @@ function settingsSheet(){
       return h('label', {class:'set-row'}, h('span', {class:'set-ic', text:icon}), h('span', {class:'set-tx'}, h('b', {text:label}), note ? h('small', {text:note}) : null), inp, h('span', {class:'sw', 'aria-hidden':'true'}));
     };
     const act = (icon, label, note, fn, hide) => { if(hide) return null; const b = h('button', {type:'button', class:'set-row set-btn'}, h('span', {class:'set-ic', text:icon}), h('span', {class:'set-tx'}, h('b', {text:label}), note ? h('small', {text:note}) : null), h('span', {class:'set-go', text:'›'})); b.addEventListener('click', () => fn(b)); return b; };
+    const vol = (icon, label, note, k, def, max, fn) => {
+      const cur = store(k) != null && isFinite(+store(k)) ? +store(k) : def;
+      const out = h('b', {class:'num', text:Math.round(cur / def * 100) + '%'});
+      const r = h('input', {type:'range', min:0, max, step:5, value:cur, 'aria-label':label, style:'flex:1; min-width:0; accent-color:var(--suit)'});
+      let t = 0; r.addEventListener('input', () => { store(k, r.value); out.textContent = Math.round(r.value / def * 100) + '%'; clearTimeout(t); t = setTimeout(fn, 120); });
+      return h('div', {class:'set-row set-seg'}, h('span', {class:'set-ic', text:icon}), h('span', {class:'set-tx'}, h('b', {text:label}), note ? h('small', {text:note}) : null), h('div', {style:'grid-column:1 / -1; display:flex; align-items:center; gap:10px; width:100%'}, r, out));
+    };
     const seg = (icon, label, note, opts, cur, fn) => {
       const row = h('div', {class:'seg'});
       const paint = v => row.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === v)));
@@ -2817,6 +2827,8 @@ function settingsSheet(){
     };
     d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Settings'}), h('p', {class:'sub', style:'margin:0', text:'Table, sound and display'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
       h('div', {class:'set-group'}, h('div', {class:'set-h', text:'Sound'}),
+        vol('🔉', 'Game volume', 'Music, sound effects and the dealer', 'pokerVol', 80, 125, () => { applyVolume(); sfx('chip'); }),
+        vol('🎧', 'Players’ voices', 'How loud the others sound on mic', 'pokerCallVol', 100, 100, applyVolume),
         sw('🎵', 'Lounge music', 'Soft jazz while you play', P.music, on => setMusic(on)),
         sw('🗣', 'Dealer voice', 'Calls out the flop, turn, river, all-ins and winners', store('pokerVoice') !== '0', on => { store('pokerVoice', on ? '1' : '0'); if(on) dealerSay('Good luck, everyone.'); }),
         sw('🍸', 'Room ambience', 'Murmurs, clinking glasses, chips at other tables', P.ambience, on => { P.ambience = on; store('pokerAmbience', on ? '1' : '0'); setAmbience(on); }),
