@@ -2346,7 +2346,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795879205';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1795880674';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -2440,7 +2440,8 @@ function sfx(kind){
 function duckMusic(sec){ if(!AU.music || !P.music) return; const g = AU.music.gain, t = AU.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(MUSIC_VOL * .35, t, .05); g.setTargetAtTime(MUSIC_VOL, t + sec, .6); }
 
 // lounge jazz in F: comping piano, walking bass, brushes, a vibraphone noodling
-const MUSIC_VOL = .5;
+const musicLevel = () => { const v = store('pokerMusicVol'); const x = v != null && isFinite(+v) ? +v / 100 : .35; return x * x; };   // own slider, squared so the low end is really quiet
+Object.defineProperty(window, 'MUSIC_VOL', {get:() => .5 * musicLevel() * 2.5});
 const PROG = [['G2', [55, 58, 62, 65]], ['C3', [55, 58, 60, 64]], ['F2', [57, 60, 64, 67]], ['D3', [57, 60, 62, 65]], ['G2', [55, 58, 62, 65]], ['C3', [55, 58, 60, 64]], ['A2', [55, 57, 60, 64]], ['D3', [54, 57, 60, 62]],
   ['Bb2', [57, 62, 65, 69]], ['Bb2', [56, 61, 62, 67]], ['A2', [55, 57, 60, 64]], ['D3', [54, 57, 60, 66]], ['G2', [55, 58, 62, 65]], ['C3', [55, 58, 60, 64]], ['F2', [57, 60, 64, 67]], ['C3', [55, 58, 60, 64]]];
 const NOTE = {C:0, Db:1, D:2, Eb:3, E:4, F:5, Gb:6, G:7, Ab:8, A:9, Bb:10, B:11};
@@ -2533,7 +2534,7 @@ const YTP = {p:null, ready:false, loading:false, id:'', want:null};
 function ytLoad(){ if(YTP.loading) return; YTP.loading = true; window.onYouTubeIframeAPIReady = () => { YTP.ready = true; ytApply(); };
   const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api'; document.head.append(sc); }
 const ytOn = () => store('pokerYT') !== '0';
-function ytVol(){ return Math.round(Math.max(0, Math.min(100, 55 * gameVol()))); }
+function ytVol(){ return Math.round(Math.max(0, Math.min(100, 100 * musicLevel() * Math.min(1.2, gameVol())))); }
 function ytSync(s){ YTP.want = s && s.music && ytOn() ? s.music : null; YTP.skew = s ? s.now - Date.now() : 0;
   if(AU.music && P.music){ const t = AU.ctx.currentTime; AU.music.gain.setTargetAtTime(YTP.want ? 0 : MUSIC_VOL, t, .4); }
   if(YTP.want && !YTP.ready) ytLoad(); else ytApply(); }
@@ -2547,6 +2548,8 @@ function ytApply(){
   if(YTP.id !== w.id){ YTP.id = w.id; YTP.p.loadVideoById({videoId:w.id, startSeconds:off}); }
   try{ YTP.p.setVolume(ytVol()); if(YTP.p.getPlayerState && YTP.p.getPlayerState() !== 1){ const cur = YTP.p.getCurrentTime ? YTP.p.getCurrentTime() : 0; if(Math.abs(cur - off) > 4) YTP.p.seekTo(off, true); YTP.p.playVideo(); } }catch(e){}
 }
+setInterval(() => { try{ if(YTP.p && YTP.p.getVolume && YTP.p.getVolume() !== ytVol()) YTP.p.setVolume(ytVol()); }catch(e){} }, 1500);
+function setMusicVol(v){ store('pokerMusicVol', v); applyVolume(); if(AU.music && P.music && !YTP.want){ AU.music.gain.setTargetAtTime(MUSIC_VOL, AU.ctx.currentTime, .1); } }
 document.addEventListener('pointerdown', () => { if(YTP.p && YTP.want){ try{ if(YTP.p.getPlayerState() !== 1) YTP.p.playVideo(); }catch(e){} } }, true);
 function musicSearch(box, q){
   clearTimeout(box._t); if(!q.trim()){ box.replaceChildren(); return; }
@@ -2590,7 +2593,9 @@ function radioSheet(){
         (() => { const st = h('button', {type:'button', class:'btn btn-sm btn-ghost', text:'⏹ Stop'}); st.addEventListener('click', () => { psend({t:'musicstop'}); close(); }); return st; })()) : null;
       const qList = S2.queue.length ? h('div', {class:'sub', style:'margin-top:6px'}, 'Up next: ' + S2.queue.map(q => q.title).slice(0, 3).join(' · ') + (S2.queue.length > 3 ? ' +' + (S2.queue.length - 3) : '')) : null;
       const mine = h('button', {type:'button', class:'btn btn-sm btn-ghost', text:ytOn() ? 'Mute songs for me' : 'Play songs for me'}); mine.addEventListener('click', () => { store('pokerYT', ytOn() ? '0' : '1'); ytSync(P.s); close(); });
-      yt = h('div', {style:'display:grid; gap:8px; margin-bottom:14px'}, now, qList, inp, res, S2.music ? mine : null, h('div', {class:'set-h', text:'Or a built-in station'}));
+      const mv = h('input', {type:'range', min:0, max:100, step:1, value:store('pokerMusicVol') != null ? store('pokerMusicVol') : 35, 'aria-label':'Music volume', style:'flex:1; accent-color:var(--suit)'}), mvo = h('b', {class:'num', text:mv.value + '%'});
+      mv.addEventListener('input', () => { mvo.textContent = mv.value + '%'; setMusicVol(mv.value); });
+      yt = h('div', {style:'display:grid; gap:8px; margin-bottom:14px'}, h('div', {style:'display:flex; align-items:center; gap:10px'}, h('span', {text:'🔉 Music volume (just for you)'}), mv, mvo), now, qList, inp, res, S2.music ? mine : null, h('div', {class:'set-h', text:'Or a built-in station'}));
       setTimeout(() => inp.focus(), 50);
     }
     d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Table radio'}), h('p', {class:'sub', style:'margin:0', text:'Pick a song or station and it changes for everyone at the table'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), yt, list, h('div', {style:'margin-top:12px'}, off));
@@ -3016,6 +3021,7 @@ function settingsSheet(){
     d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Settings'}), h('p', {class:'sub', style:'margin:0', text:'Table, sound and display'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
       h('div', {class:'set-group'}, h('div', {class:'set-h', text:'Sound'}),
         vol('🔉', 'Game volume', 'Music, sound effects and the dealer', 'pokerVol', 80, 125, () => { applyVolume(); sfx('chip'); }),
+        vol('🎵', 'Music volume', 'Songs and radio stations', 'pokerMusicVol', 100, 100, () => setMusicVol(+store('pokerMusicVol'))),
         vol('🎧', 'Players’ voices', 'How loud the others sound on mic', 'pokerCallVol', 100, 100, applyVolume),
         (() => { const b = h('button', {type:'button', class:'set-row'}, h('span', {class:'set-ic', text:'📻'}), h('span', {class:'set-tx'}, h('b', {text:'Table radio'}), h('small', {text:(P.music ? 'Playing ' : 'Off for you. ') + STATIONS.find(x => x.k === station()).n + '. Anyone can change it for the table'})), h('span', {text:'›'})); b.addEventListener('click', () => { close(); radioSheet(); }); return b; })(),
         sw('🎵', 'Lounge music', 'Soft jazz while you play', P.music, on => setMusic(on)),
