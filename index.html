@@ -2337,7 +2337,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795875973';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1795876127';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3055,7 +3055,7 @@ const GKEYS = {ArrowLeft:[-1, 0], ArrowRight:[1, 0], ArrowUp:[0, -1], ArrowDown:
 const GHELD = new Set();
 function ghostMove(da, dd){
   if(!P.s || !P.s.myGhost) return; const g = P.gpos = P.gpos || {a:Math.PI, d:.3};
-  g.a += da; g.d = Math.max(0, Math.min(1, g.d + dd));
+  g.a += da; if(g.a > Math.PI * 3) g.a -= Math.PI * 2; if(g.a < -Math.PI * 3) g.a += Math.PI * 2; g.d = Math.max(0, Math.min(1, g.d + dd));
   if(P.gl && P.gl.setGhosts) P.gl.setGhosts(P.s.ghosts, P.s.myGhost);
   const now = Date.now(); if(!P.gSent || now - P.gSent > 120){ P.gSent = now; psend({t:'gmove', a:g.a, d:g.d}); }
   else { clearTimeout(P.gTimer); P.gTimer = setTimeout(() => { P.gSent = Date.now(); psend({t:'gmove', a:P.gpos.a, d:P.gpos.d}); }, 130); }
@@ -4854,7 +4854,7 @@ function makeGL(T, host){
     ghostCam = myId && P.gpos ? P.gpos : null; if(!ghostCam) frameCamera();
   }
   function stepGhosts(t){
-    for(const [id, gh] of Object.entries(ghosts)){ gh.a += ((gh.ta ?? gh.a) - gh.a) * .12; gh.d += ((gh.td ?? gh.d) - gh.d) * .12;
+    for(const [id, gh] of Object.entries(ghosts)){ if(gh.ta != null && Math.abs(gh.ta - gh.a) > Math.PI) gh.a += Math.round((gh.ta - gh.a) / (Math.PI * 2)) * Math.PI * 2; gh.a += ((gh.ta ?? gh.a) - gh.a) * .12; gh.d += ((gh.td ?? gh.d) - gh.d) * .12;
       const [x, z] = ghostAt(gh.a, gh.d), lv = talkLevel(id), u = gh.g.userData;
       gh.g.position.set(x, 1.5 + Math.sin(t / 650 + u.seed) * .05, z); gh.g.lookAt(0, 1.2, 0);
       const near = gh.g.position.distanceTo(cam.position); u.gm.opacity = Math.max(0, Math.min(.5, (near - .7) * .6)); gh.g.visible = near > .75;
