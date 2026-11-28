@@ -3161,7 +3161,20 @@ function seatPeek(seat, on){ const el = P.seatEls && P.seatEls[seat]; if(el) el.
 function renderActions(s){
   const bar = $('#pAct'); const me = s.me >= 0 ? s.seats[s.me] : null; const o = s.options;
   const k = JSON.stringify([s.hand && s.hand.toAct, o, me && me.stack, me && me.sitOut, s.canDeal, !!s.nextHandAt, s.me, P.raiseOpen, s.lastHand && [s.lastHand.no, Object.keys(s.lastHand.shown || {}).length, !!s.lastHand.rabbit], s.hold, P.mucked, s.kick]);
-  if(bar.dataset.k === k) return; bar.dataset.k = k; bar.replaceChildren();
+  const asks = (s.asks || []).filter(q => q.from === s.me || q.to === s.me);
+  const k2 = k + JSON.stringify(asks.map(q => q.id));
+  if(bar.dataset.k === k2) return; bar.dataset.k = k2; bar.replaceChildren();
+  for(const q of asks){
+    if(q.from === s.me){
+      const yes = h('button', {type:'button', class:'btn btn-sm btn-red', text:'Give ' + peso(q.amount)}), no = h('button', {type:'button', class:'btn btn-sm btn-ghost', text:'No'});
+      yes.addEventListener('click', () => { yes.disabled = no.disabled = true; psend({t:'askreply', id:q.id, ok:true}); });
+      no.addEventListener('click', () => { yes.disabled = no.disabled = true; psend({t:'askreply', id:q.id, ok:false}); });
+      bar.append(h('div', {class:'kickbar'}, h('span', {text:'🪙 ' + q.toName + ' asks you for ' + peso(q.amount) + ' in chips'}), yes, no));
+    } else {
+      const c = h('button', {type:'button', class:'btn btn-sm btn-ghost', text:'Cancel'}); c.addEventListener('click', () => { c.disabled = true; psend({t:'askreply', id:q.id, ok:false}); });
+      bar.append(h('div', {class:'kickbar'}, h('span', {text:'🪙 Waiting for ' + q.fromName + ' to say yes to ' + peso(q.amount)}), c));
+    }
+  }
   // a vote to cash out someone who left
   if(s.kick && me && s.kick.seat !== s.me){ const voted = s.kick.by.includes(me.name), vb = h('button', {type:'button', class:'btn btn-sm ' + (voted ? 'btn-ghost' : 'btn-red'), text:voted ? 'You voted' : 'Vote yes', disabled:voted});
     vb.addEventListener('click', () => { vb.disabled = true; psend({t:'votekick', seat:s.kick.seat}); });
@@ -3393,8 +3406,26 @@ function throwSheet(i){
   openSheet((d, close) => {
     const grid = h('div', {class:'throw-grid'}, THROWS.map(([e, l]) => { const b = h('button', {type:'button', class:'throw-b'}, h('span', {text:e}), h('small', {text:l})); b.addEventListener('click', () => { psend({t:'emote', e, to:i}); close(); }); return b; }));
     const rm = x.bot ? h('button', {type:'button', class:'btn btn-ghost', text:'Remove ' + x.name}) : null;
+    const ask = Array.isArray(s.asks) && !x.bot && s.me >= 0 && s.me !== i ? h('button', {type:'button', class:'btn btn-ghost', text:'🪙 Ask ' + x.name + ' for chips'}) : null;
+    if(ask) ask.addEventListener('click', () => { close(); askChipsSheet(i); });
     if(rm) rm.addEventListener('click', async () => { close(); if(await confirmBox('Remove ' + x.name + '?', 'Their chips are cashed out like any player leaving.', 'Remove bot', true, 'Keep')) psend({t:'kickbot', seat:i}); });
-    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Throw something at ' + x.name}), h('p', {class:'sub', style:'margin:0', text:'Everyone at the table sees it land'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), grid, rm);
+    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Throw something at ' + x.name}), h('p', {class:'sub', style:'margin:0', text:'Everyone at the table sees it land'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), grid, ask, rm);
+  });
+}
+function askChipsSheet(i){
+  const s = P.s, x = s && s.seats[i]; if(!x) return;
+  openSheet((d, close) => {
+    const max = x.stack; let v = Math.min(max, s.session && s.session.buyin || 300);
+    const inp = h('input', {class:'rval num', type:'text', inputMode:'numeric', 'aria-label':'Amount', value:peso(v)});
+    inp.addEventListener('focus', () => inp.select());
+    const go = h('button', {type:'button', class:'btn btn-red', text:'Ask for ' + peso(v)});
+    const set = n => { v = Math.max(0, Math.min(max, Math.round(n) || 0)); go.textContent = 'Ask for ' + peso(v); go.disabled = !v; pr.querySelectorAll('.chipbtn').forEach(b => b.classList.toggle('on', +b.dataset.v === v)); };
+    inp.addEventListener('input', () => set(+String(inp.value).replace(/[^0-9]/g, '')));
+    const pr = h('div', {class:'presets'}, [50, 100, 200, 300, 500].filter(n => n <= max).map(n => { const b = h('button', {type:'button', class:'chipbtn', 'data-v':n}, h('b', {text:peso(n)})); b.addEventListener('click', () => { set(n); inp.value = peso(v); }); return b; }));
+    go.addEventListener('click', () => { if(v && psend({t:'askchips', seat:i, amount:v})){ close(); ptoast('Asked ' + x.name + ' for ' + peso(v)); } });
+    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Ask ' + x.name + ' for chips'}), h('p', {class:'sub', style:'margin:0', text:x.name + ' has to say yes. In Settle up you pay them back what they gave you.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
+      max ? h('div', {style:'display:grid; gap:12px; justify-items:center'}, inp, pr, go) : h('p', {class:'sub', text:x.name + ' has no chips to give.'}));
+    set(v);
   });
 }
 function throwAt(from, to, e){
@@ -3467,6 +3498,9 @@ function handleEvent(ev, prev, s){
     { const ws = ev.winners || []; if(ws.length > 1) dealerSay('Split pot!'); else if(ws[0]) dealerSay((ws[0].seat === s.me ? 'You win' : ws[0].name + ' wins') + ' ' + ws[0].amount + ' pesos' + (ws[0].hand ? ', with ' + ws[0].hand.toLowerCase() : '')); }
     if(s.me >= 0 && (ev.winners || []).some(w => w.seat === s.me)){ setTimeout(() => confetti(true), 500); buzz([60, 40, 60, 40, 120]); }
     updateRoom(s); setTimeout(() => { if(P.s && !P.s.hand) updateRoom(P.s); }, 5300);
+  } else if(ev.type === 'ask'){ if(s.me === ev.from){ ptoast('🪙 ' + ev.toName + ' is asking you for ' + peso(ev.amount)); try{ buzz([60, 40, 60]); }catch(e){} }
+  } else if(ev.type === 'askno'){ if(s.me === ev.to && !ev.cancel) ptoast(ev.fromName + ' said no to your chip request');
+  } else if(ev.type === 'gift'){ ptoast('🪙 ' + ev.fromName + ' gave ' + ev.toName + ' ' + peso(ev.amount));
   } else if(ev.type === 'kicked'){ ptoast(ev.name + ' was cashed out by a table vote');
   } else if(ev.type === 'kickvote'){ if(seat !== s.me && ev.by !== (s.seats[s.me] || {}).name) ptoast(ev.by + ' voted to cash out ' + ev.name + ' (' + ev.votes + '/' + ev.need + ')');
   } else if(ev.type === 'hold'){ if(seat !== s.me) ptoast(ev.name + ' is holding the table ✋');
@@ -4565,7 +4599,7 @@ function makeGL(T, host){
       // keep the name plate and any shown cards fully on screen
       let half = el.offsetWidth / 2; for(const c of el.children) if(c.offsetWidth) half = Math.max(half, c.offsetWidth / 2);
       const x = parseFloat(el.style.left), lo = half + 6, hi = W - half - 6; if(lo < hi) el.style.left = Math.min(hi, Math.max(lo, x)) + 'px';
-      const top = el.offsetHeight + 40, y = parseFloat(el.style.top); if(y < top) el.style.top = top + 'px'; }
+      const top = el.offsetHeight + 66, y = parseFloat(el.style.top); if(y < top) el.style.top = top + 'px'; }
     const bl = $('#pBets'); if(bl) bl.querySelectorAll('.bet').forEach(el => { const b = bets[el.dataset.seat]; if(b) place(el, b.g.position.x, TY, b.g.position.z + .05); });
     const pl = $('#pPot'); if(pl && pot) place(pl, 0, TY, pot.position.z + .07);
   }
