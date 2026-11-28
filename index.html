@@ -2346,7 +2346,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795878281';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1795878767';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3802,6 +3802,7 @@ function handleEvent(ev, prev, s){
   } else if(ev.type === 'music'){ if(s.me < 0 || s.seats[s.me].name !== ev.name) ptoast('🎵 ' + ev.name + (ev.queued ? ' queued ' : ' put on ') + ev.title);
   } else if(ev.type === 'ask'){ if(s.me === ev.from){ ptoast('🪙 ' + ev.toName + ' is asking you for ' + peso(ev.amount)); try{ buzz([60, 40, 60]); }catch(e){} }
   } else if(ev.type === 'askno'){ if(s.me === ev.to && !ev.cancel) ptoast(ev.fromName + ' said no to your chip request');
+  } else if(ev.type === 'giftlater'){ ptoast('🪙 ' + ev.fromName + ' will give ' + ev.toName + ' ' + peso(ev.amount) + ' when this hand ends');
   } else if(ev.type === 'gift'){ ptoast('🪙 ' + ev.fromName + ' gave ' + ev.toName + ' ' + peso(ev.amount));
   } else if(ev.type === 'kicked'){ ptoast(ev.name + ' was cashed out by a table vote');
   } else if(ev.type === 'kickvote'){ if(seat !== s.me && ev.by !== (s.seats[s.me] || {}).name) ptoast(ev.by + ' voted to cash out ' + ev.name + ' (' + ev.votes + '/' + ev.need + ')');
