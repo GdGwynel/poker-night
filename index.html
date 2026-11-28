@@ -694,6 +694,12 @@
   .upd-bar{position:fixed; left:50%; top:10px; transform:translateX(-50%); z-index:99; border:0; border-radius:999px; padding:10px 18px; background:#FFD36E; color:#2A1800; font-weight:800; box-shadow:0 8px 24px rgba(0,0,0,.45); cursor:pointer}
   .ghost-note{background:rgba(220,228,255,.16); color:#E6EBFF; border:1px solid rgba(220,228,255,.3); border-radius:999px; padding:2px 10px; font-size:.78rem; font-weight:700; white-space:nowrap}
   .splat.onme{font-size:9rem !important; opacity:.9}
+  .radio-pill{position:absolute; left:12px; top:12px; z-index:7; display:flex; align-items:center; gap:6px; max-width:min(340px, 62%); padding:5px 6px 5px 10px; border-radius:999px; background:rgba(12,0,5,.5); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); border:1px solid rgba(255,255,255,.14); color:#fff; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.35)}
+  .radio-pill .rp-t{display:grid; min-width:0; line-height:1.15} .radio-pill .rp-t b{font-size:.8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .radio-pill .rp-t small{font-size:.66rem; opacity:.7; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .radio-pill .rp-ic{font-size:1.1rem} .radio-pill .rp-ic.spin{animation:rpSpin 3s linear infinite} @keyframes rpSpin{to{transform:rotate(360deg)}}
+  .radio-pill .rp-b{flex:none; width:30px; height:30px; border-radius:50%; border:0; background:rgba(255,255,255,.16); color:#fff; font-size:.85rem; cursor:pointer} .radio-pill .rp-b:hover{background:rgba(255,255,255,.3)}
+  .radio-pill:not(.playing){opacity:.75}
+  @media (max-width:520px){ .radio-pill{max-width:72%; top:8px; left:8px} .radio-pill .rp-b{width:28px; height:28px} }
   .gpad{position:absolute; right:12px; bottom:12px; z-index:7; display:grid; grid-template-columns:repeat(3, 44px); grid-template-rows:repeat(2, 44px); gap:6px; touch-action:none; user-select:none}
   .gp-b{border:0; border-radius:12px; background:rgba(255,255,255,.22); color:#fff; font-size:1.1rem; cursor:pointer; -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px); box-shadow:0 4px 12px rgba(0,0,0,.3); touch-action:none}
   .gp-b:active{background:rgba(255,255,255,.4)} .gp-U{grid-column:2; grid-row:1} .gp-L{grid-column:1; grid-row:2} .gp-D{grid-column:2; grid-row:2} .gp-R{grid-column:3; grid-row:2}
@@ -2339,7 +2345,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795877621';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1795877971';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -2519,6 +2525,7 @@ function setStation(k, by){
   const st = STATIONS.find(x => x.k === k);
   if(by != null && changed) ptoast(st.e + ' ' + by + ' put on ' + st.n);
   if(by != null && changed && !P.music && store('pokerMusic') !== '0') setMusic(true);
+  if(P.s) try{ radioPill(P.s); }catch(e){}
 }
 // ---------- shared YouTube music: anyone searches, everyone hears it in sync ----------
 const YTP = {p:null, ready:false, loading:false, id:'', want:null};
@@ -2551,6 +2558,22 @@ function musicSearch(box, q){
         return h('div', {class:'yt-row'}, h('img', {src:x.thumb || '', alt:'', loading:'lazy'}), h('span', {class:'yt-t'}, h('b', {text:x.title}), h('small', {text:[x.ch, x.len].filter(Boolean).join(', ')})), h('span', {class:'yt-b'}, play, q2)); }));
     }catch(e){ box.replaceChildren(h('p', {class:'sub', text:'Search isn’t working right now.'})); }
   }, 450);
+}
+// ---------- the table radio as a little player over the room ----------
+function radioPill(s){
+  const sc = $('#pScene'); if(!sc) return; let pill = $('#pRadio');
+  const song = s && s.music, st = STATIONS.find(x => x.k === station()), songOn = song && ytOn(), on = songOn || (!song && P.music);
+  const title = song ? song.title : st.n, sub = song ? 'Picked by ' + song.by + (s.queue && s.queue.length ? ' · ' + s.queue.length + ' up next' : '') : (P.music ? 'Station' : 'Music is off');
+  const k = [title, sub, on, !!song].join('|'); if(pill && pill.dataset.k === k) return;
+  if(!pill){ pill = h('div', {class:'radio-pill', id:'pRadio'}); sc.append(pill); }
+  pill.dataset.k = k; pill.classList.toggle('playing', !!on);
+  const btn = (t, lab, fn) => { const b = h('button', {type:'button', class:'rp-b', text:t, 'aria-label':lab, title:lab}); b.addEventListener('click', e => { e.stopPropagation(); fn(); }); return b; };
+  const play = btn(on ? '⏸' : '▶', on ? 'Pause music for me' : 'Play music for me', () => {
+    if(song){ store('pokerYT', ytOn() ? '0' : '1'); ytSync(P.s); } else setMusic(!P.music); radioPill(P.s); });
+  const next = song ? btn('⏭', 'Skip to the next song for everyone', () => psend({t:'musicnext', id:song.id})) : btn('⏭', 'Next station for everyone', () => { const i = STATIONS.findIndex(x => x.k === station()), nx = STATIONS[(i + 1) % STATIONS.length]; setStation(nx.k); if(!P.music) setMusic(true); psend({t:'emote', e:'♪' + nx.k}); radioPill(P.s); });
+  const find = btn('🔍', 'Search songs', () => radioSheet());
+  pill.replaceChildren(h('span', {class:'rp-ic' + (on ? ' spin' : ''), text:song ? '🎵' : st.e}), h('span', {class:'rp-t', title:title}, h('b', {text:title}), h('small', {text:sub})), play, next, find);
+  pill.onclick = () => radioSheet();
 }
 function radioSheet(){
   openSheet((d, close) => {
@@ -2606,7 +2629,7 @@ function setMusic(on){
     if(on && !A.timer){ A.next = t + .1; A.bar = 0; A.beat = 0; A.solo = false; A.timer = setInterval(musicStep, 120); }
     if(!on && A.timer){ const id = A.timer; A.timer = null; setTimeout(() => { if(!P.music) clearInterval(id); else A.timer = id; }, 1200); }
   }catch(e){}
-  const b = $('#pMusic'); if(b){ b.classList.toggle('on', on); b.textContent = on ? '🎵 Music on' : '🎵 Music'; }
+  const b = $('#pMusic'); if(b){ b.classList.toggle('on', on); b.textContent = on ? '🎵 Music on' : '🎵 Music'; } if(P.s) try{ radioPill(P.s); }catch(e){}
 }
 document.addEventListener('visibilitychange', () => { if(AU.music && P.music){ const t = AU.ctx.currentTime; AU.music.gain.setTargetAtTime(document.hidden ? 0 : MUSIC_VOL, t, .3); } });
 
@@ -3310,7 +3333,7 @@ function updateRoom(s){
   if(!tk.classList.contains('open')) tk.scrollTop = 0;
   if(P.gl) P.gl.sync(s, sd);
   if(P.gl && P.gl.setGhosts){ if(s.myGhost && !P.gpos) P.gpos = (s.ghosts || []).find(g => g.id === s.myGhost) || {a:Math.PI, d:.3}; P.gl.setGhosts(s.ghosts, s.myGhost); }
-  ghostPad(s); ytSync(s);
+  ghostPad(s); ytSync(s); radioPill(s);
   rtcSync(s); callButtons();
 }
 
