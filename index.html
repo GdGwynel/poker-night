@@ -804,8 +804,11 @@
   .gl .seat.turn .plate::after{opacity:1} .gl .seat.turn.hurry .plate::after{background:#FF5A6E}
   .seat .cv{display:none} .seat .ca{display:none}
   .seat[data-call="connecting"] .cv.vis, .seat[data-call="new"] .cv.vis{opacity:.5}
-  .seat .cv.vis{display:block; position:absolute; left:50%; bottom:100%; width:78px; height:78px; transform:translate(-50%,-14px); border-radius:50%; object-fit:cover; border:3px solid #FBFAF6; box-shadow:0 6px 18px rgba(0,0,0,.5); background:#111; z-index:5}
-  .fp:not(.gl) .seat .cv.vis{bottom:auto; top:0; transform:translate(-50%,-60%)}
+  .seat .cv.vis{display:block; position:absolute; left:100%; top:50%; bottom:auto; width:52px; height:52px; transform:translate(6px,-50%); cursor:zoom-in; transition:width .2s, height .2s; border-radius:50%; object-fit:cover; border:3px solid #FBFAF6; box-shadow:0 6px 18px rgba(0,0,0,.5); background:#111; z-index:5}
+  .fp:not(.gl) .seat .cv.vis{top:50%; transform:translate(6px,-50%)}
+  .seat.cvl .cv.vis{left:auto; right:100%; transform:translate(-6px,-50%)}
+  .seat .cv.vis.big{width:132px; height:132px; border-radius:18px; z-index:30; cursor:zoom-out}
+  @media (max-width:700px){ .seat .cv.vis{width:42px; height:42px} .seat .cv.vis.big{width:112px; height:112px} }
   .seat.micon .nm::after{content:' 🎙'} .gl .seat.micon .nm[data-mood]::after{content:' ' attr(data-mood) ' 🎙'}
   .mebar .cv.self{position:absolute; left:4px; top:50%; margin-top:-24px; width:48px; height:48px; z-index:2; border-radius:50%; object-fit:cover; transform:scaleX(-1); border:3px solid #FBFAF6; box-shadow:0 6px 18px rgba(0,0,0,.5); background:#111}
   .rbtn.on{background:#1E7A49; border-color:#1E7A49; color:#fff}
@@ -2767,6 +2770,8 @@ function callUI(s){
       if(v.srcObject !== st){ v.srcObject = st; playMedia(v); }
       if(au.srcObject !== st){ au.srcObject = st; playMedia(au); }
       v.classList.toggle('vis', !!x.cam);
+      if(!v._tap){ v._tap = 1; v.addEventListener('click', e => { e.stopPropagation(); v.classList.toggle('big'); }); }
+      { const pr = el.offsetParent, r = el.getBoundingClientRect(), q = pr ? pr.getBoundingClientRect() : null; el.classList.toggle('cvl', !!q && r.left + r.width / 2 > q.left + q.width / 2); }
     } else { if(v) v.remove(); if(au) au.remove(); }
     el.classList.toggle('micon', !!(x && x.mic));
   });
