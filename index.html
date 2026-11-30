@@ -93,6 +93,7 @@
   label{display:block; font-size:.86rem; font-weight:700; color:var(--ink-2); margin-bottom:5px}
   input[type=text],input[type=number],input[type=date],input[type=datetime-local],input[type=password],input:not([type]),select,textarea{
     width:100%; background:#fff; color:var(--ink); border:1.5px solid var(--line); border-radius:10px; padding:10px 12px; min-width:0; color-scheme:light}
+  input[type=search]{width:100%; box-sizing:border-box; background:#fff; color:var(--ink); border:1.5px solid var(--line); border-radius:10px; padding:10px 12px; min-width:0; color-scheme:light; font:inherit} /* radio song search matched the dark page, not the light sheet */
   input:focus,select:focus,textarea:focus{border-color:var(--ink); outline:none; box-shadow:0 0 0 3px rgba(217,169,58,.35)}
   textarea{min-height:170px; resize:vertical; font-family:ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-size:.9rem; line-height:1.5; background:var(--paper-2)}
   .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
@@ -553,6 +554,11 @@
   .seat.folded{opacity:.55; filter:grayscale(.6)}
   .seat.away{opacity:.6; cursor:pointer} .seat.away .av{filter:grayscale(1)}
   .kickbar{display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; background:#FFF3D6; border:1.5px solid #E7C66A; border-radius:12px; padding:6px 10px; font-weight:700; font-size:.88rem; width:100%; box-sizing:border-box}
+  /* notice rows stay one compact line each (text left, buttons right) so several can stack without pushing the action buttons away */
+  .kickbar{flex-wrap:nowrap; justify-content:space-between; text-align:left; gap:8px; padding:5px 6px 5px 10px; line-height:1.25} .kickbar > span{flex:1 1 auto; min-width:0} .kickbar > .btn{flex:none; white-space:nowrap; margin:0}
+  .kickbar + .kickbar{margin-top:-4px} .actbar.myturn > .kickbar, .actbar:has(> .kickbar + .kickbar + .kickbar) > .kickbar{order:1}
+  @media (max-width:520px){ .kickbar{font-size:.78rem; gap:6px} .kickbar > .btn{padding:6px 10px; font-size:.78rem} }
+  .room.full .actbar .kickbar{zoom:1} /* the bar itself is already zoomed */
   .seat.busted .av{filter:grayscale(1) brightness(.8)}
   .seat.winner .av{box-shadow:0 0 0 4px var(--gold), 0 0 40px 12px rgba(243,216,145,.75)}
   .seat .scards{position:absolute; top:-14px; left:50%; transform:translateX(-10%); display:flex; z-index:0}
@@ -681,6 +687,7 @@
   .emo-wrap{position:relative; display:inline-flex} .emo-wrap .emotes{position:absolute; bottom:calc(100% + 6px); right:0; display:none; background:var(--paper); padding:6px; border-radius:999px; box-shadow:0 8px 20px rgba(0,0,0,.3); z-index:8; gap:4px; flex-wrap:nowrap}
   .emo-wrap{flex-wrap:wrap; justify-content:center; align-items:center; gap:4px; max-width:100%}
   .emo-wrap .emotes.open{display:flex; position:static; box-shadow:0 2px 8px rgba(0,0,0,.18); flex-wrap:wrap; justify-content:center; max-width:100%} .emo-tog{width:38px; height:38px}
+  @media (max-width:520px){ .emo-wrap .emotes.open{display:grid; grid-template-columns:repeat(3, 38px); border-radius:18px} } /* phones: a tidy 3 x 2 instead of 5 + 1 */
   .wait-row{display:flex; align-items:center; justify-content:center; gap:10px; width:100%}
   .ticker{cursor:pointer} .ticker:not(.open){max-height:1.9em !important; overflow:hidden !important} .ticker:not(.open) div:not(:last-child){display:none}
   .ticker:not(.open)::after{content:'▴ history'; position:absolute; right:10px; bottom:6px; font-size:.68rem; opacity:.55}
@@ -762,6 +769,7 @@
   .rpanel .rrow{display:flex; align-items:center; gap:14px} .rpanel .rval{font-family:var(--display); font-size:1.6rem; width:5.2em; text-align:center; border:1.5px solid #E2DBCF; border-radius:12px; background:#fff; color:var(--ink); padding:4px 6px}
   .presets .chipbtn{display:grid; justify-items:center; line-height:1.1; padding:6px 12px} .presets .chipbtn small{font-size:.7rem; opacity:.7; font-weight:700} .presets .chipbtn.on{background:var(--ink); color:var(--paper); border-color:var(--ink)} .presets .chipbtn.allin{border-color:var(--suit); color:var(--suit)} .presets .chipbtn.allin.on{background:var(--suit); color:#fff}
   .rpanel .cc-b{width:42px; height:42px}
+  dialog.sheet .presets:has(small){grid-template-columns:repeat(auto-fill, minmax(96px, 1fr))} dialog.sheet .presets:has(small) .chipbtn{border-radius:14px; padding:8px 6px} /* Taya amounts: '₱10 each' on one line */
   .presets{display:grid !important; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); gap:6px; width:100%; padding:2px; box-sizing:border-box} .presets .chipbtn{min-width:0; padding:6px 4px}
   .rpanel .btn{position:sticky; bottom:0; z-index:1; box-shadow:0 -8px 12px var(--paper)}
   @media (min-width:900px) and (min-aspect-ratio:4/3){
@@ -776,7 +784,7 @@
   .deal-btn{min-width:240px}
   .ticker{color:rgba(255,240,236,.72); text-align:left; font-size:.84rem; display:grid; gap:3px; align-content:start; max-height:9.5em; overflow-y:auto; overscroll-behavior:contain; background:rgba(15,2,6,.35); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:8px 12px; -webkit-overflow-scrolling:touch}
   .ticker div:last-child{color:var(--paper); font-weight:700}
-  .ticker .hand{color:var(--gold-l); font-weight:800; margin-top:6px}
+  .ticker .hand{color:var(--gold-l); font-weight:800; margin-top:6px; display:block; min-height:0; padding:0} /* not the 240px-tall .hand card row */
   .ticker .win{color:#9BE3B8; font-weight:700}
 
   .ptoast{position:fixed; left:50%; top:calc(78px + env(safe-area-inset-top,0px)); transform:translate(-50%,-20px); opacity:0; background:var(--ink); color:var(--paper); border-radius:999px; padding:10px 18px; font-weight:700; z-index:50; transition:all .25s; pointer-events:none; box-shadow:0 10px 30px rgba(0,0,0,.4); max-width:90vw; text-align:center}
@@ -947,7 +955,13 @@
   /* phones: the whole top bar (info + 6 icon buttons + Cash out) fits on one row */
   @media (max-width:520px){ .room-top .rbtns{gap:4px} .room-top .rbtn{padding:5px 7px; font-size:.8rem; line-height:1.2} .room-top .rbtn.gear{font-size:.85rem} .room-top .rbtn.leave{padding:5px 9px} .room-top .rinfo b{font-size:.9rem} }
   @media (max-width:400px){ .room-top .rbtns{gap:3px} .room-top .rbtn{padding:4px 6px} .room-top .rbtn.leave{padding:4px 8px; font-size:.78rem} }
+  /* phones: the radio icon never gets squeezed under the camera button, and a long status title shortens with ... instead of pushing Cash out off screen */
+  @media (max-width:640px){ .room-top .radio-pill{flex:none} .room-top .rinfo, .room.full .rinfo{flex:1 1 0; min-width:0; overflow:hidden} .room-top .rinfo b{display:block; min-width:0; overflow:hidden; text-overflow:ellipsis} }
+  @media (max-width:400px){ .room-top .rbtns{gap:2px} .room-top .rbtn{padding:4px 5px} .room-top .rbtn.leave{padding:4px 7px; font-size:.74rem} .room-top .radio-pill{margin:0 2px 0 auto} .room-top .radio-pill .rp-ic{width:30px; height:30px} .room.full .room-top{gap:4px} }
   .room.full .rbtn{flex:none}
+  /* the '👻 X sees all cards' warning stays visible in the full-screen header too; phones show just the ghost (tap and hold for the title) */
+  .room .room-top .rinfo span.ghost-note, .room.full .room-top .rinfo span.ghost-note{display:inline-block; flex:none}
+  @media (max-width:640px){ .room .room-top .rinfo span.ghost-note, .room.full .room-top .rinfo span.ghost-note{width:1.3em; overflow:hidden; padding:2px 5px; text-overflow:clip} }
   .room.full .ptable-wrap{height:auto; min-height:0; margin:0; border-radius:16px}
   .room.full .myhand{margin-top:-110px}
   .room.full .myhand .hole .hc{width:clamp(64px, 16vw, 104px)}
@@ -966,6 +980,10 @@
     .room.full .rpanel{gap:6px}
   }
   @media (max-width:700px) and (max-height:700px) and (min-height:561px){ .room.full .abtn .ahint{display:none} .room.full .ptable-wrap{min-height:44dvh} }
+  /* phones: with the raise panel open, drop the button hints so the amount presets are not hidden under the sticky Raise button */
+  @media (max-width:700px) and (min-height:561px){ .room.full .actbar:has(.rpanel) .abtn .ahint{display:none} .room.full .actbar:has(.rpanel) .turnbar{margin:2px auto}
+    .room.full .actbar:has(.rpanel){max-height:46dvh} .room.full .rpanel .presets{grid-template-columns:repeat(4, minmax(0, 1fr)); gap:4px} .room.full .rpanel .presets .chipbtn{padding:3px 2px; font-size:.82rem} .room.full .rpanel .presets .chipbtn small{font-size:.62rem}
+    .room.full .rpanel .rval{font-size:1.3rem; padding:2px 6px} .room.full .rpanel .cc-b{width:36px; height:36px} .room.full .rpanel .btn{padding-top:10px; padding-bottom:10px; box-shadow:0 -6px 0 var(--paper)} }
   /* phone on its side: table on the left, controls in a column on the right */
   @media (max-height:560px){
     .room.full{grid-template-columns:minmax(0, 1fr) min(44vw, 400px); grid-template-rows:auto minmax(0, 1fr) auto; column-gap:8px}
@@ -978,12 +996,17 @@
     .room.full .act-msg .why, .room.full .abtn .ahint{display:none}
     .room.full .abtns, .room.full .act-row{flex-wrap:wrap}
     .room.full .hole-side .peek-hint{display:none}
+    .room.full .actbar.actbar{bottom:auto} /* the sticky offset lifted the panel 10px into the top bar (Cash out touched it) */
+    .room.full .actbar{justify-content:safe center} /* when the raise panel is taller than the column, keep the top reachable */
+    .room.full .rpanel{gap:6px} .room.full .rpanel .presets{grid-template-columns:repeat(auto-fit, minmax(44px, 1fr)); gap:4px} .room.full .rpanel .presets .chipbtn{padding:3px 2px; font-size:.8rem} .room.full .rpanel .presets .chipbtn small{font-size:.6rem}
+    .room.full .rpanel .rval{font-size:1.25rem; padding:2px 6px} .room.full .rpanel .cc-b{width:34px; height:34px} .room.full .rpanel .btn{padding-top:9px; padding-bottom:9px; box-shadow:0 -6px 0 var(--paper)} .room.full .actbar:has(.rpanel) .turnbar{margin:2px auto}
   }
   body.table-full{overflow:hidden}
   body.table-full .tabs, body.table-full header{visibility:hidden}
   .seat .tag{left:50%; right:auto; transform:translateX(-50%); white-space:nowrap; font-size:.68rem; padding:2px 8px; box-shadow:0 2px 6px rgba(0,0,0,.4)}
   .gl .seat .tag{top:auto; bottom:calc(100% + 2px)}
   .gl .seat .bubble{top:auto; bottom:calc(100% + 30px)}
+  .gl .seat.dropped .bubble{bottom:auto; top:calc(100% + 4px)} /* a plate moved down under its neighbour */
   @media all{
     .pot b{display:inline-block} .pot b.bump{animation:potBump .5s cubic-bezier(.3,1.6,.5,1)} @keyframes potBump{40%{transform:scale(1.18); color:var(--gold-l)}}
     .gl .seat.turn .plate, .gl .seat.acting .plate{animation:turnGlow 1.4s ease-in-out infinite} @keyframes turnGlow{50%{box-shadow:0 0 0 2px var(--gold-l), 0 0 22px rgba(243,216,145,.7)}}
@@ -1003,6 +1026,7 @@
   .gl .bet{transform:translate(-50%,0); background:rgba(0,0,0,.55); padding:1px 7px} .gl .bet .chips3{display:none}
   .gl .pot{transform:translate(-50%,0)} .gl .pot .stack{display:none}
   .gl .center-msg.soft{top:40%}
+  .gl:has(#pSeats > .seat:nth-child(5)) .center-msg.soft{top:62%} /* a full table's name plates fill the band at 40%, so the waiting line sits on the felt */
   .gl .center-msg.soft .count{font-size:.95rem; background:rgba(20,6,10,.7); padding:5px 14px; border-radius:999px; text-shadow:none}
   .gl .center-msg.win{top:28%}
   .gl .center-msg .winline{display:grid; grid-template-columns:auto auto; column-gap:10px; align-items:center; text-align:left; padding:8px 16px}
@@ -1056,6 +1080,7 @@
     .tabs .seg{max-width:none}
     .tabs a{font-size:.84rem; gap:4px; padding:9px 2px}
   }
+  @media (max-width:380px){ .tabs .seg{gap:2px} .tabs a{flex:1 1 auto; min-width:0; font-size:.78rem; gap:3px; padding:9px 4px} .tabs a::before{font-size:.9rem} .tabs a .tcount{min-width:16px; height:16px; padding:0 4px; margin-left:0} } /* 360px: the Play pill and its badge stay inside the bar */
   @media all{ .btn,.tri button,.chipbtn{transition:background .15s, border-color .15s, color .15s} }
 </style>
 </head>
@@ -2347,7 +2372,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1795884138';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796043859';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -2649,14 +2674,15 @@ function pconnect(){
   ws.onopen = () => { P.open = true; P.tries = 0; P.err = ''; renderPlay(); };
   ws.onmessage = e => { let m; try{ m = JSON.parse(e.data); }catch(_){ return; }
     if(m.t === 'state') onTableState(m.s);
-    else if(m.t === 'error'){ ptoast(m.error, 'err'); P.pendingEnter = false; }
+    else if(m.t === 'savelock'){ const f = P.lockWait; P.lockWait = null; if(f) f('ok'); }
+    else if(m.t === 'error'){ if(P.lockWait){ const f = P.lockWait; P.lockWait = null; f(m.error === 'Unknown action.' ? 'ok' : m.error); return; } ptoast(m.error, 'err'); P.pendingEnter = false; }
     else if(m.t === 'peek') seatPeek(m.seat, m.on);
     else if(m.t === 'emote' && /^♪/.test(m.e || '')){ const x = P.s && P.s.seats[m.seat]; setStation(m.e.slice(1), m.seat === (P.s && P.s.me) ? null : (x ? x.name : 'Someone')); }
     else if(m.t === 'emote'){ if(m.to != null) throwAt(m.seat, m.to, m.e); else floatEmote(m.seat, m.e); }
     else if(m.t === 'gpos'){ const g = P.s && (P.s.ghosts || []).find(x => x.id === m.id); if(g){ g.a = m.a; g.d = m.d; if(P.gl && P.gl.setGhosts) P.gl.setGhosts(P.s.ghosts, P.s.myGhost); } }
     else if(m.t === 'rtc') onRtc(m).catch(e => console.warn('call', e));
   };
-  ws.onclose = () => { P.open = false; P.ws = null; renderPlay();
+  ws.onclose = () => { P.open = false; P.ws = null; if(P.tries >= 3) P.err = 'Can’t reach the online table right now. Still trying, check your internet.'; renderPlay();
     const wait = Math.min(10000, 800 * Math.pow(1.7, P.tries++)); setTimeout(() => { if(!document.hidden || P.s && P.s.me >= 0) pconnect(); }, wait); };
 }
 function psend(o){ if(P.ws && P.ws.readyState === 1){ P.ws.send(JSON.stringify(o)); return true; } ptoast('Reconnecting to the table…', 'err'); return false; }
@@ -2685,7 +2711,9 @@ function onTableState(s){
   const ev = s.event;
   if(s.me >= 0 && P.prev && Array.isArray(s.ghosts)){ const was = new Set((P.prev.ghosts || []).map(g => g.id)); for(const g of s.ghosts) if(!was.has(g.id)) ptoast('👻 ' + g.name + ' is watching as a ghost and can see everyone’s cards'); }
   if(P.pendingEnter && s.me >= 0){ P.pendingEnter = false; playEnter(s.seats[s.me].name); }
-  if(s.me < 0 && P.prev && P.prev.me >= 0) P.built = false;   // left the table
+  if(s.me < 0 && P.prev && P.prev.me >= 0){ P.built = false;   // left the table
+    const was = P.prev.seats[P.prev.me], l = was && (s.ledger || []).find(x => key(x.name) === key(was.name));
+    if(was && !s.result) ptoast('You cashed out ' + peso(l && l.outs.length ? l.outs[l.outs.length - 1] : was.stack + (was.pendingRebuy || 0)) + '. It’s counted for Settle up. Sit down again any time.'); }
   renderPlay();
   if(ev && ev.id !== P.lastEv){ if(P.lastEv) handleEvent(ev, P.prev, s); P.lastEv = ev.id; }
   // never miss a finished hand: if the win message got overtaken by a later one, show it from the hand record
@@ -3053,7 +3081,7 @@ function settingsSheet(){
 
 // ---------- full screen table ----------
 // on big screens everything grows with the window, so a full-screen PC table isn't full of tiny buttons
-function uiScale(){ const r = $('.room'); if(!r) return; const k = Math.max(1, Math.min(2.4, Math.min(innerWidth / 1280, innerHeight / 820))); r.style.setProperty('--ui', k.toFixed(3)); }
+function uiScale(){ const r = $('.room'); if(!r) return; const k = Math.max(1, Math.min(2.4, Math.min(innerWidth / 1280, innerHeight / 820))); r.style.setProperty('--ui', k.toFixed(3)); P.uiK = +k.toFixed(3); }
 addEventListener('resize', uiScale); document.addEventListener('fullscreenchange', () => setTimeout(uiScale, 60));
 function toggleFull(force, layoutOnly){
   const room = $('.room'); if(!room) return;
@@ -3133,16 +3161,30 @@ function renderLobby(root, s){
   const go = h('button', {type:'button', class:'btn btn-red btn-lg enter-btn', text:'Take a seat with ' + peso(buy), disabled:!P.open || names.length >= 9});
   go.addEventListener('click', () => {
     const n = canon(nameIn.value.trim()); if(!n){ nameIn.focus(); ptoast('Enter your name first.', 'err'); return; }
+    const taken = s && s.seats.find(x => x && key(x.name) === key(n));
+    if(taken){
+      if(taken.bot || taken.connected){ nameIn.focus(); ptoast(taken.name + ' is already at the table. If that’s you on another phone, close it there first, or pick another name.', 'err'); return; }
+      confirmBox('Rejoin as ' + taken.name + '?', taken.name + ' lost connection and still has ' + peso(taken.stack + (taken.pendingRebuy || 0)) + ' at the table. If that’s you, take your seat back on this device. No new cash-in.', 'Rejoin my seat', false, 'Cancel').then(ok => {
+        if(!ok) return; store('pokerName', taken.name); P.watching = false; P.pendingEnter = true; sfx('door');
+        if(!psend({t:'sit', name:taken.name, reclaim:true, buyin:buy, look:P.look || 0})) P.pendingEnter = false; });
+      return;
+    }
     store('pokerName', n); P.watching = false; P.pendingEnter = true; sfx('door');
     if(!psend({t:'sit', name:n, buyin:buy, look:P.look || 0})) P.pendingEnter = false;
   });
   const canGhost = !!(s && Array.isArray(s.ghosts));
   const watch = h('button', {type:'button', class:'btn btn-ghost', text:canGhost ? '👻 Watch as a ghost' : 'Just watch', disabled:!P.open});
   watch.addEventListener('click', () => { if(!canGhost){ P.watching = true; renderPlay(); return; } const n = canon(nameIn.value.trim()) || 'Ghost'; if(nameIn.value.trim()) store('pokerName', n); P.watching = true; P.gpos = P.gpos || {a:Math.PI, d:.3}; psend({t:'ghost', name:n, look:P.look || 0}); renderPlay(); });
+  let left = null;
+  if(s && !s.seats.some(Boolean) && (s.ledger || []).length){   // everyone cashed out but nobody pressed End session
+    const fin = h('button', {type:'button', class:'btn btn-red btn-sm', text:'Finish it and settle up'});
+    fin.addEventListener('click', async () => { if(await confirmBox('Finish that game?', 'Everyone already cashed out. This works out who pays who for ' + s.ledger.map(l => l.name).join(', ') + '.', 'Finish game', false, 'Not now')) psend({t:'finish'}); });
+    left = h('div', {class:'msg', style:'display:grid; gap:8px; justify-items:start; margin:10px 0'}, h('span', {text:'⚠ The last game' + (s.session && s.session.date ? ' (' + s.session.date + ')' : '') + ' wasn’t finished: ' + s.ledger.map(l => l.name).join(', ') + ' cashed out. Finish it to settle up, or sit down to keep it going.'}), fin);
+  }
   root.replaceChildren(h('div', {class:'card lobby'},
     h('div', {class:'lobby-head'}, h('div', null, h('h2', {text:'The online table'}), h('p', {class:'sub', style:'margin:0', text:'Real cards, live with your friends. Same money flow as Settle up: cash in, rebuy when you’re out, cash out when you leave.'})),
       h('span', {class:'conn ' + (P.open ? 'on' : 'off'), text:P.open ? 'Table open' : 'Connecting…'})),
-    mini, h('p', {class:'lobby-line' + (names.length ? ' live' : ''), text:line}),
+    mini, h('p', {class:'lobby-line' + (names.length ? ' live' : ''), text:line}), left,
     h('h3', {text:'Who are you?'}), regulars.length ? chipsBox : null, h('div', {style:'max-width:320px; margin-top:8px'}, nameIn),
     h('h3', {text:'Pick your character'}), characterPicker(),
     h('h3', {text:'Cash in'}), buyBox,
@@ -3205,8 +3247,8 @@ function updateRoom(s){
   const sd = P.showdown && Date.now() < P.showdown.until ? P.showdown : null;
   // info bar
   $('#pInfo').replaceChildren(
-    h('b', {text:h_ ? 'Hand #' + h_.no : sd ? 'Hand #' + s.handNo + ' finished' : 'Between hands'}),
-    h('span', {text:'Blinds ' + peso(s.blinds.sb) + ' / ' + peso(s.blinds.bb)}),
+    h('b', {text:h_ ? 'Hand #' + h_.no : sd ? 'Hand #' + s.handNo + (innerWidth <= 420 ? ' done' : ' finished') : innerWidth <= 420 ? 'Next hand' : 'Between hands'}),
+    h('span', {text:'Blinds ' + peso(s.blinds.sb) + ' / ' + peso(s.blinds.bb) + (s.nextBlinds ? ', next hand ' + peso(s.nextBlinds.sb) + ' / ' + peso(s.nextBlinds.bb) : '')}),
     h('span', {class:'conn ' + (P.open ? 'on' : 'off'), text:P.open ? 'Live' : 'Reconnecting…'}),
     (s.ghosts || []).length && s.me >= 0 ? h('span', {class:'ghost-note', title:'Ghosts watching can see everyone’s cards', text:'👻 ' + (s.ghosts.length === 1 ? s.ghosts[0].name + ' sees all cards' : s.ghosts.length + ' ghosts see all cards')}) : null,
     s.finishing ? h('span', {class:'conn off', text:'Last hand'}) : '');
@@ -3230,7 +3272,7 @@ function updateRoom(s){
         h('div', {class:'plate'}, h('div', {class:'nm', text:x.name}), h('div', {class:'stk num'})),
         h('div', {class:'scards'}), h('div', {class:'bubble'}), h('div', {class:'tag'}));
       el.addEventListener('click', async () => { const y = P.s && P.s.seats[i]; if(!y || i === P.s.me) return; if(y.bot || (y.connected && !y.sitOut)){ throwSheet(i); return; }
-        if(await confirmBox('Vote to cash out ' + y.name + '?', y.name + ' left and hasn’t come back. If most of the table agrees, their ' + peso(y.stack) + ' is cashed out for them, like they left normally.', 'Vote to cash out', true, 'Not yet')) psend({t:'votekick', seat:i}); });
+        if(await confirmBox('Vote to cash out ' + y.name + '?', y.name + (y.connected ? ' is sitting out.' : ' left and hasn’t come back.') + ' If most of the table agrees, their ' + peso(y.stack) + ' is cashed out for them, like they left normally.', 'Vote to cash out', true, 'Not yet')) psend({t:'votekick', seat:i}); });
       layer.append(el); P.seatEls[i] = el;
       setTimeout(() => el.classList.remove('arrive'), 900);
     }
@@ -3324,8 +3366,10 @@ function updateRoom(s){
     const beat = (sd.shown ? Object.keys(sd.shown).map(Number) : []).filter(i => !ws.some(w => w.seat === i) && s.seats[i]).map(i => i === s.me ? 'you' : s.seats[i].name);
     cm.replaceChildren(h('div', {class:'winline wbox'}, head, ...rows, beat.length ? h('div', {class:'wbeat', text:'Beat ' + beat.join(', ')}) : null));
     cm.className = 'center-msg show win'; }
+  else if(!h_ && s.finishing){ cm.replaceChildren(h('span', {text:'That was the last hand. Settling up…'})); cm.className = 'center-msg show soft'; }
   else if(!h_ && s.nextHandAt){ const sec = Math.max(0, Math.ceil((s.nextHandAt - (Date.now() + P.skew)) / 1000)); cm.replaceChildren(h('span', {class:'count', text:'Next hand in ' + sec})); cm.className = 'center-msg show soft'; }
-  else if(!h_){ const n = s.seats.filter(x => x && (x.stack > 0 || x.pendingRebuy)).length; cm.replaceChildren(h('span', {text:n < 2 ? 'Waiting for one more player…' : 'Ready when you are'})); cm.className = 'center-msg show soft'; }
+  else if(!h_){ const n = s.seats.filter(x => x && (x.stack > 0 || x.pendingRebuy)).length, broke = s.seats.filter(x => x && !x.stack && !x.pendingRebuy).map(x => x.name), away = s.seats.filter(x => x && x.stack > 0 && x.sitOut).map(x => x.name);
+    cm.replaceChildren(h('span', {text:n < 2 ? (broke.length ? 'Waiting for ' + broke.join(', ') + ' to cash in again' : 'Waiting for one more player…') : away.length && n - away.length < 2 ? 'Waiting for ' + away.join(', ') + ' to come back' : 'Ready when you are'})); cm.className = 'center-msg show soft'; }
   else { cm.className = 'center-msg'; cm.replaceChildren(); }
   renderMyHand(s, sd); updateRead(s); renderActions(s); paintActs(s);
   { const mbx = (P.meEl || $('#pMe')), side = $('#pHand .hole-side'), scene = $('#pScene');
@@ -3433,7 +3477,7 @@ function placeLog(){ const tk = $('#pTicker'), sc = $('#pScene'), room = sc && s
 LOG_MQ.addEventListener('change', placeLog); { let q = 0; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(placeLog, 250); }); }
 function renderActions(s){
   const bar = $('#pAct'); const me = s.me >= 0 ? s.seats[s.me] : null; const o = s.options;
-  const k = JSON.stringify([s.hand && s.hand.toAct, o, me && me.stack, me && me.sitOut, s.canDeal, !!s.nextHandAt, s.me, P.raiseOpen, s.lastHand && [s.lastHand.no, Object.keys(s.lastHand.shown || {}).length, !!s.lastHand.rabbit], s.hold, P.mucked, s.kick, s.myGhost, s.myPeekAsks, s.peekAsks, s.taya, s.treat]);
+  const k = JSON.stringify([s.hand && s.hand.toAct, o, me && me.stack, me && me.sitOut, s.canDeal, !!s.nextHandAt, s.me, P.raiseOpen, s.lastHand && [s.lastHand.no, Object.keys(s.lastHand.shown || {}).length, !!s.lastHand.rabbit], s.hold, P.mucked, s.kick, s.myGhost, s.myPeekAsks, s.peekAsks, s.taya, s.treat, s.finishing]);
   const asks = (s.asks || []).filter(q => q.from === s.me || q.to === s.me);
   // a request for my chips pops up so it can't be missed
   for(const q of asks) if(q.from === s.me && !(P.askSeen || (P.askSeen = new Set())).has(q.id)){ P.askSeen.add(q.id); buzz([80, 60, 80]); sfx('pop');
@@ -3533,6 +3577,8 @@ function renderActions(s){
     }
     return;
   }
+  if(s.finishing){ const b = h('button', {type:'button', class:'btn btn-red', text:'Show results now'}); b.addEventListener('click', () => { b.disabled = true; psend({t:'finish'}); });
+    bar.append(h('div', {class:'act-msg', text:'That was the last hand. Results in a few seconds.'}), h('div', {class:'btn-row'}, b, emotes)); return; }
   if(me.stack === 0 && !me.pendingRebuy){ const b = h('button', {type:'button', class:'btn btn-red', text:'Cash in again'}); b.addEventListener('click', () => rebuySheet(false)); bar.append(h('div', {class:'act-msg', text:'You’re out of chips.'}), b); return; }
   const lhr = s.lastHand, rb = lhr && lhr.board.length < 5 && !lhr.rabbit ? h('button', {type:'button', class:'btn btn-ghost btn-sm rabbit-btn', text:'🐇 Rabbit hunt', title:'See what the rest of the board would have been'}) : null;
   if(rb) rb.addEventListener('click', () => { rb.disabled = true; psend({t:'rabbit'}); });
@@ -3545,7 +3591,8 @@ function renderActions(s){
     if(rb) rb.textContent = '🐇 Rabbit';
     bar.append(h('div', {class:'act-msg', text:'Next hand coming up'}), h('div', {class:'btn-row'}, hb, rb, b, emotes)); return; }
   const inv = h('button', {type:'button', class:'btn btn-ghost', text:'Copy invite for Messenger'}); inv.addEventListener('click', () => copyText('♥ I’m at the online poker table, come sit down:\n' + location.href.split('#')[0].split('?')[0] + '#play', inv));
-  bar.append(h('div', {class:'act-msg', text:'Waiting for one more player…'}), inv);
+  { const broke = s.seats.filter((x, j) => x && j !== s.me && !x.stack && !x.pendingRebuy).map(x => x.name), away = s.seats.filter((x, j) => x && j !== s.me && x.stack > 0 && x.sitOut).map(x => x.name);
+    bar.append(h('div', {class:'act-msg', text:broke.length || away.length ? 'Waiting for ' + broke.concat(away).join(', ') + (broke.length ? ' to cash in again' : ' to come back') : 'Waiting for one more player…'}), inv); }
 }
 function doAct(move){ P.raiseOpen = false; if(psend({t:'act', move})){ const bar = $('#pAct'); bar.querySelectorAll('button').forEach(b => b.disabled = true); } }
 function raisePanel(s, o){
@@ -3601,6 +3648,7 @@ function rebuySheet(auto){
 async function leaveTable(){
   const s = P.s; const me = s && s.me >= 0 ? s.seats[s.me] : null; if(!me) return;
   const live = s.hand && me.inHand && !me.folded;
+  if(live && me.allIn){ ptoast('You’re all in. You can cash out as soon as this hand ends.', 'err'); return; }
   if(await confirmBox('Cash out ' + peso(me.stack + me.pendingRebuy) + '?', (live ? 'You’ll fold this hand. ' : '') + 'Your chips are counted as your cash-out for this game. You can sit down again later.', 'Cash out', false, 'Stay')) psend({t:'leave'});
 }
 function sessionSheet(){
@@ -3623,10 +3671,10 @@ function sessionSheet(){
     const check = rows.length ? h('div', {class:'check ' + (ok ? 'ok' : 'bad'), style:'margin-top:10px'}, ok ? '✓ Balanced: ' + peso(sumIn) + ' cashed in, ' + peso(sumOut) + ' in chips' + (inPot ? ' (' + peso(inPot) + ' in the pot)' : '') : '⚠ Off by ' + peso(Math.abs(sumIn - sumOut)) + ': ' + peso(sumIn) + ' cashed in, ' + peso(sumOut) + ' in chips') : null;
     const fin = h('button', {type:'button', class:'btn btn-red sh-ok', text:s.finishing ? 'Ending after this hand…' : 'Finish the game and settle up', disabled:!!s.finishing || !rows.length});
     fin.addEventListener('click', async () => { close(); if(await confirmBox('Finish the game?', 'Everyone at the table cashes out with their chips, and it works out who pays who. ' + (s.hand ? 'The current hand gets played out first.' : ''), 'Finish game', false, 'Keep playing')) psend({t:'finish'}); });
-    const bl = h('div', {class:'chips'}, [[5, 10], [10, 20], [20, 40], [50, 100]].map(([a, b]) => { const x = h('button', {type:'button', class:'chipbtn', text:'₱' + a + ' / ₱' + b, 'aria-pressed':String(s.blinds.sb === a && s.blinds.bb === b), disabled:!!s.hand}); x.addEventListener('click', () => { psend({t:'blinds', sb:a, bb:b}); close(); }); return x; }));
+    const bl = h('div', {class:'chips'}, [[5, 10], [10, 20], [20, 40], [50, 100]].map(([a, b]) => { const x = h('button', {type:'button', class:'chipbtn', text:'₱' + a + ' / ₱' + b, 'aria-pressed':String(s.nextBlinds ? s.nextBlinds.sb === a && s.nextBlinds.bb === b : s.blinds.sb === a && s.blinds.bb === b)}); x.addEventListener('click', () => { psend({t:'blinds', sb:a, bb:b}); close(); }); return x; }));
     d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'This game'}), h('p', {class:'sub', style:'margin:0', text:'Started ' + clock(s.session.started) + '. Everyone’s cash-ins, like the Settle up tab.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
       rows.length ? h('div', {class:'tbl-wrap'}, tbl) : h('p', {class:'sub', text:'Nobody has cashed in yet.'}), check,
-      h('h3', {text:'Blinds'}), bl, s.hand ? h('p', {class:'note', text:'Change the blinds between hands.'}) : null,
+      h('h3', {text:'Blinds'}), bl, s.hand ? h('p', {class:'note', text:s.nextBlinds ? 'Changing to ₱' + s.nextBlinds.sb + ' / ₱' + s.nextBlinds.bb + ' from the next hand.' : 'A change now starts with the next hand.'}) : null,
       h('div', {class:'sh-foot', style:'margin-top:16px'}, fin));
   });
 }
@@ -3634,16 +3682,29 @@ function sessionSheet(){
 // ---------- game over: same settle-up as the live game ----------
 function renderResult(root, s){
   const r = s.result; const players = r.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:''}));
+  // other players coming and going re-send the state: don't rebuild (that reset the group picker and wiped errors)
+  const rk = r.id + '|' + !!r.saved + '|' + (r.lock ? r.lock.by : '') + '|' + (P.saveErr || '');
+  if(P.resultKey === rk && root.querySelector('.gameover')) return; P.resultKey = rk;
+  if(P.resultGrpFor !== r.id){ P.resultGrpFor = r.id; P.resultGrp = null; P.saveErr = ''; }
   const c = compute(players);
-  let grp = 'Online';
-  const gsel = groupPicker('playGroup', allGroups().some(g => key(g) === 'online') ? allGroups().find(g => key(g) === 'online') : (extraGroup('Online'), 'Online'), g => grp = g);
+  let grp = P.resultGrp || 'Online';
+  const gsel = groupPicker('playGroup', P.resultGrp || (allGroups().some(g => key(g) === 'online') ? allGroups().find(g => key(g) === 'online') : (extraGroup('Online'), 'Online')), g => { grp = g; P.resultGrp = g; });
   grp = gsel.value;
-  const save = h('button', {type:'button', class:'btn btn-red', text:'Save to leaderboard', disabled:!!r.saved});
+  const busy = !r.saved && r.lock;
+  const save = h('button', {type:'button', class:'btn btn-red', text:P.saving ? 'Saving…' : 'Save to leaderboard', disabled:!!r.saved || !!P.saving});
   const smsg = h('div', {class:'msg', role:'status'});
+  if(r.saved) P.saveErr = '';
+  if(busy) setMsg(smsg, r.lock.by + ' is saving the results…');
+  else if(P.saveErr) setMsg(smsg, P.saveErr, 'err');
   save.addEventListener('click', async () => {
+    if(P.saving) return; P.saving = true;
     save.disabled = true; save.textContent = 'Saving…';
-    try{ setGroup(grp); store('pokerBoardGroup', grp); applyState(await api({action:'saveSession', session:{date:r.date || today(), note:'Online table', group:grp, players}})); psend({t:'saved', by:store('pokerName') || ''}); renderAll(); location.hash = '#board'; }
-    catch(e){ setMsg(smsg, e.message, 'err'); save.disabled = false; save.textContent = 'Save to leaderboard'; }
+    // claim the save first so two phones can't put the same game on the leaderboard twice
+    const lock = await new Promise(res => { P.lockWait = res; if(!psend({t:'savelock', by:store('pokerName') || ''})){ P.lockWait = null; res('offline'); } setTimeout(() => { if(P.lockWait === res){ P.lockWait = null; res('ok'); } }, 4000); });
+    P.saveErr = '';
+    if(lock !== 'ok'){ P.saving = false; if(lock !== 'offline'){ P.saveErr = lock; setMsg(smsg, lock, 'err'); } save.disabled = !!(P.s && P.s.result && P.s.result.saved); save.textContent = 'Save to leaderboard'; return; }
+    try{ setGroup(grp); store('pokerBoardGroup', grp); applyState(await api({action:'saveSession', session:{date:r.date || today(), note:'Online table', group:grp, players}})); P.saving = false; psend({t:'saved', by:store('pokerName') || ''}); renderAll(); location.hash = '#board'; }
+    catch(e){ P.saving = false; P.saveErr = e.message + ' Nothing was saved, try again.'; psend({t:'savelock', release:true}); setMsg(smsg, P.saveErr, 'err'); save.disabled = false; save.textContent = "Save to leaderboard"; }
   });
   const copy = h('button', {type:'button', class:'btn btn-ghost', text:'Copy for Messenger'}); copy.addEventListener('click', () => copyText(settleMessage(c, r.date), copy));
   const again = h('button', {type:'button', class:'btn btn-ghost', text:'Start a new game'}); again.addEventListener('click', async () => { if(r.saved || await confirmBox('Start a new game without saving?', 'This game’s results won’t go to the leaderboard.', 'Start new game', true, 'Go back')) psend({t:'dismiss'}); });
@@ -3866,6 +3927,8 @@ function handleEvent(ev, prev, s){
   }
   else if(ev.type === 'clock'){ ptoast('⏱ ' + ev.by + ' called the clock on ' + (seat === s.me ? 'you' : ev.name) + '. 20 seconds!', seat === s.me ? 'err' : ''); sfx('turn'); const el = seat === s.me ? P.meEl : P.seatEls[seat]; if(el){ el.classList.remove('clocked'); void el.offsetWidth; el.classList.add('clocked'); } }
   else if(ev.type === 'finishing'){ ptoast('Last hand! The game ends after this one.'); }
+  else if(ev.type === 'blinds'){ ptoast(ev.next ? 'Blinds go up to ' + peso(s.nextBlinds ? s.nextBlinds.sb : 0) + ' / ' + peso(ev.amount) + ' from the next hand' : 'Blinds are now ' + peso(s.blinds.sb) + ' / ' + peso(s.blinds.bb)); }
+  else if(ev.type === 'rejoin'){ if(seat !== s.me) ptoast(ev.name + ' is back on another device'); }
 }
 // countdown + turn timer ring
 setInterval(() => {
@@ -4983,10 +5046,13 @@ function makeGL(T, host){
       // keep the name plate and any shown cards fully on screen
       let half = el.offsetWidth / 2, up = 0; for(const c of el.children) if(c.offsetWidth){ half = Math.max(half, c.offsetWidth / 2); up = Math.min(up, c.offsetTop); }
       const x = parseFloat(el.style.left), lo = half + 6, hi = W - half - 6; if(lo < hi) el.style.left = Math.min(hi, Math.max(lo, x)) + 'px';
-      const top = el.offsetHeight + Math.max(70, 10 - up), y = parseFloat(el.style.top); if(y < top) el.style.top = top + 'px'; }
+      const top = el.offsetHeight + Math.max(70 * (P.uiK || 1), 10 - up), y = parseFloat(el.style.top); if(y < top) el.style.top = top + 'px'; }
     // a crowded narrow table: when two name plates still land on each other, drop the outer one just below its neighbour
-    if(P.seatEls){ const ls = Object.entries(P.seatEls).filter(([i, el]) => avs[i] && el.isConnected && el.offsetWidth && el.style.opacity !== '0').map(([, el]) => el).map(el => { const pl = el.querySelector('.plate') || el, w = pl.offsetWidth; return {el, x:parseFloat(el.style.left), w, h:pl.offsetHeight, y:parseFloat(el.style.top)}; }).sort((a, b) => a.x - b.x);
-      for(let n = 1; n < ls.length; n++){ const a = ls[n - 1], b = ls[n]; if(b.x - a.x < (a.w + b.w) / 2 + 2 && Math.abs(b.y - a.y) < Math.max(a.h, b.h) + 2){ const o = Math.abs(a.x - W / 2) > Math.abs(b.x - W / 2) ? a : b, q = o === a ? b : a; o.y = q.y + q.h + 20; o.el.style.top = o.y + 'px'; } } }
+    if(P.seatEls){ const ls = Object.entries(P.seatEls).filter(([i, el]) => avs[i] && el.isConnected && el.offsetWidth && el.style.opacity !== '0').map(([, el]) => el).map(el => { const pl = (el.querySelector('.plate') || el).getBoundingClientRect(), sc = el.querySelector('.scards'), sr = sc && sc.offsetWidth ? sc.getBoundingClientRect() : null; return {el, x:parseFloat(el.style.left), w:pl.width, h:pl.height, y:parseFloat(el.style.top), ext:sr ? Math.max(0, sr.bottom - pl.bottom) + 4 : 0}; }).sort((a, b) => Math.abs(a.x - W / 2) - Math.abs(b.x - W / 2));
+      // centre plates keep their spot; an outer plate that lands on any placed one (or on the cards a ghost sees under it) moves below it, and its action bubble shows under it so it can't cover the plate above
+      const done = []; for(const b of ls){ let moved = false;
+        for(let k = 0; k < 4; k++){ const q = done.find(a => Math.abs(b.x - a.x) < (a.w + b.w) / 2 + 2 && b.y > a.y - a.h - 2 && b.y - b.h < a.y + a.ext + 2); if(!q) break; b.y = q.y + q.ext + b.h + 20; moved = true; }
+        if(moved) b.el.style.top = b.y + 'px'; if(b.el.classList.contains('dropped') !== moved) b.el.classList.toggle('dropped', moved); done.push(b); } }
     const bl = $('#pBets'); if(bl) bl.querySelectorAll('.bet').forEach(el => { const b = bets[el.dataset.seat]; if(b) place(el, b.g.position.x, TY, b.g.position.z + .05); });
     const pl = $('#pPot'); if(pl && pot) place(pl, 0, TY, pot.position.z + .07);
   }
