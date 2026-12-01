@@ -228,6 +228,144 @@
   footer{color:var(--on-back-2); text-align:center; font-size:.88rem; padding-block:10px 34px; font-family:var(--display); font-style:italic}
 
 
+  /* ===== Between-tabs polish: countdown, calendar, recap, owed, player profile ===== */
+  @media (prefers-reduced-motion:no-preference){
+    .view.vin{animation:vin .28s ease-out both}
+    @keyframes vin{from{opacity:0}}
+  }
+  .cdown{display:inline-flex; align-items:center; gap:7px; background:var(--gold-l); color:var(--ink); font-weight:800; font-size:.85rem; padding:5px 12px; border-radius:999px; margin:0 0 10px; letter-spacing:.01em}
+  .cdown::before{content:""; width:8px; height:8px; border-radius:50%; background:var(--suit); box-shadow:0 0 0 3px rgba(200,16,46,.2)}
+  .cdown.idle{background:rgba(255,244,242,.14); color:var(--on-back); border:1px solid rgba(255,244,242,.25)}
+  .cdown.idle::before{background:var(--on-back-2); box-shadow:none}
+  .cdown.now::before{animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 7px rgba(200,16,46,0)}}
+  .hero-btns{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+  .hero .btn-ghost{color:var(--paper); border-color:rgba(255,244,242,.4); background:rgba(25,3,7,.25)}
+  .hero .btn-ghost:hover{border-color:var(--paper); background:rgba(25,3,7,.45)}
+  .inlist li.o{opacity:.55; text-decoration:line-through; background:transparent}
+  .inlist li.me{border-color:var(--gold-l); box-shadow:0 0 0 1px var(--gold-l) inset}
+  .inlist li.me::after{content:" (you)"; font-weight:600; opacity:.75; font-size:.82em}
+  .cal-row{display:flex; flex-wrap:wrap; gap:8px; margin-top:10px}
+  @media (max-width:620px){ .hero-btns,.cal-row{justify-content:center} }
+  .recap{list-style:none; margin:4px 0 0; padding:0; display:grid; gap:6px}
+  .recap li{display:grid; grid-template-columns:2em minmax(0,1fr) auto; align-items:center; gap:10px; background:var(--paper-2); border-radius:12px; padding:9px 12px}
+  .recap .rk{font-family:var(--display); font-weight:700; font-size:1.15rem; color:var(--ink-2); text-align:center}
+  .recap li:first-child .rk{color:#A97B12}
+  .recap .nm{font-weight:800; overflow-wrap:anywhere}
+  .net-line{font-size:.92rem; color:var(--ink-2); margin-top:10px}
+  /* Still owed */
+  .owed .sub{margin-bottom:10px}
+  .owe-sum{display:flex; flex-wrap:wrap; gap:6px; margin:0 0 12px}
+  .owe-sum span{background:#F8DDE0; color:var(--loss); font-weight:800; font-size:.86rem; padding:5px 11px; border-radius:999px}
+  .owe-row{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; padding:11px 0; border-top:1px dashed var(--line)}
+  .owe-row:first-of-type{border-top:0}
+  .owe-row input,.pay input[type=checkbox]{width:22px; height:22px; accent-color:var(--win); color-scheme:light}
+  .owe-row .who{font-weight:700}
+  .owe-row .who .arrow{color:var(--suit); margin:0 7px}
+  .owe-row .when{display:block; font-size:.82rem; color:var(--ink-2); font-weight:500}
+  .owe-row .amt{font-family:var(--display); font-weight:700; font-size:1.25rem}
+  .owe-row.done .who,.owe-row.done .amt{text-decoration:line-through; opacity:.55}
+  .owed-ok{display:flex; gap:10px; align-items:center; background:rgba(22,122,74,.16); border:1px solid rgba(95,192,138,.45); color:#D9F3E4; border-radius:14px; padding:12px 16px; font-weight:700}
+  .owed-ok::before{content:"✓"; display:grid; place-items:center; width:26px; height:26px; border-radius:50%; background:#5FC08A; color:#0D3B23; font-weight:900; flex:none}
+  .owed details summary{cursor:pointer; font-weight:700; color:var(--ink-2); font-size:.9rem; padding-top:8px}
+  /* Leaderboard: clickable rows + player profile */
+  .board tbody tr[data-k]{cursor:pointer}
+  .board tbody tr[data-k]:hover td{background:var(--paper-2)}
+  .board tbody tr.sel td{background:#FBF0CF}
+  .board tbody tr[data-k]:focus-visible{outline:3px solid var(--gold); outline-offset:-3px}
+  .pf-head{display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap}
+  .pf-head h2{margin:0}
+  .pf-net{font-family:var(--display); font-weight:700; font-size:clamp(1.8rem,6vw,2.4rem); line-height:1}
+  .pf-pick{display:flex; gap:6px; overflow-x:auto; margin:12px -4px 4px; padding:2px 4px 6px; scrollbar-width:thin}
+  .pf-pick button{flex:none; border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:6px 13px; font-weight:700; cursor:pointer; color:var(--ink)}
+  .pf-pick button[aria-pressed="true"]{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+  .pf-grid{display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin-top:14px}
+  .pf-grid > div{background:var(--paper-2); border-radius:12px; padding:10px 12px; min-width:0}
+  .pf-grid .k{font-size:.78rem; color:var(--ink-2); font-weight:600}
+  .pf-grid .v{font-weight:800; font-size:1.08rem; overflow-wrap:anywhere}
+  .pf-grid .s{font-size:.78rem; color:var(--ink-2)}
+  .pf-chart{margin-top:14px; background:var(--paper-2); border-radius:14px; padding:10px 10px 4px}
+  .pf-chart svg{display:block; width:100%; height:auto; overflow:visible}
+  .pf-chart .cap{font-size:.8rem; color:var(--ink-2); padding:0 4px 6px; display:flex; justify-content:space-between; gap:8px}
+  .h2h{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; margin-top:6px}
+  .h2h div{display:flex; justify-content:space-between; gap:8px; border:1px solid var(--line); border-radius:10px; padding:7px 10px; font-size:.9rem}
+  .h2h b{font-variant-numeric:tabular-nums}
+  @media (max-width:560px){ .pf-grid{grid-template-columns:1fr 1fr} .stats .stat:last-child:nth-child(even){grid-column:auto} }
+  /* ===== Delight pass: entrances, count-ups, chart draw, chip bursts, badges, skeletons ===== */
+  @media (prefers-reduced-motion:no-preference){
+    .view.vin .rise{animation:riseIn .5s cubic-bezier(.2,.8,.3,1) both; animation-delay:calc(var(--i, 0) * 55ms + 80ms)}
+    @keyframes riseIn{from{opacity:0; translate:0 16px}}
+    .view.vin .hand .pcard{animation:podRise .85s cubic-bezier(.2,.9,.3,1.25) both}
+    .view.vin .hand .pcard:nth-child(1){animation-delay:.12s}
+    .view.vin .hand .pcard:nth-child(3){animation-delay:.28s}
+    .view.vin .hand .pcard:nth-child(2){animation-delay:.48s}
+    @keyframes podRise{from{opacity:0; translate:0 90px; scale:.85}}
+    .hand .gold{overflow:hidden}
+    .hand .gold::after{content:""; position:absolute; inset:-20% -60%; background:linear-gradient(105deg, transparent 40%, rgba(255,236,170,.75) 50%, transparent 60%); translate:-100% 0; animation:glint 4.5s 1.4s ease-in-out infinite; pointer-events:none}
+    @keyframes glint{0%{translate:-100% 0} 25%, 100%{translate:100% 0}}
+    #playerCard.pfin .pf-grid > div{animation:tileFlip .55s cubic-bezier(.2,.8,.3,1.1) both; animation-delay:calc(var(--i, 0) * 45ms)}
+    @keyframes tileFlip{from{opacity:0; transform:perspective(500px) rotateY(80deg)}}
+    #playerCard.pfin .pf-net{animation:netPop .6s cubic-bezier(.3,1.6,.5,1) both}
+    @keyframes netPop{from{scale:.6; opacity:0}}
+    #playerCard.pfin .ln{stroke-dasharray:1; animation:drawLn 1.2s .15s ease-out both}
+    @keyframes drawLn{from{stroke-dashoffset:1}}
+    #playerCard.pfin .pf-chart circle{animation:dotIn .35s ease-out both; animation-delay:calc(.2s + var(--i, 0) * 1.1s)}
+    @keyframes dotIn{from{opacity:0}}
+    #playerCard.pfin .pf-chart .area{animation:dotIn .9s .5s ease-out both}
+    #playerCard.pfin .badges li{animation:badgeIn .45s cubic-bezier(.3,1.6,.5,1) both; animation-delay:calc(.3s + var(--i, 0) * 70ms)}
+    @keyframes badgeIn{from{opacity:0; scale:.5}}
+    .tri button[aria-pressed="true"], .chipbtn[aria-pressed="true"], .pf-pick button[aria-pressed="true"]{animation:tapPop .35s cubic-bezier(.3,1.7,.5,1)}
+    @keyframes tapPop{40%{scale:1.1}}
+    :is(#view-schedule, #view-settle, #view-board) :is(.btn, .chipbtn, .tri button, .pf-pick button){transition:transform .12s ease, background-color .2s, color .2s, border-color .2s}
+    :is(#view-schedule, #view-settle, #view-board) :is(.btn, .chipbtn, .tri button, .pf-pick button):active{transform:scale(.95)}
+    .owe-row.done .amt{animation:paidStamp .5s cubic-bezier(.3,1.6,.5,1)}
+    @keyframes paidStamp{40%{scale:1.25}}
+    .hero .pcard.tilt{transition:transform .25s ease-out}
+  }
+  html.calm .hand .gold::after, html.calm .skel, html.calm .cdown.now::before{animation:none !important}
+  .btn.copied{background:#DDF1E5 !important; color:var(--win) !important; border-color:#9ED3B5 !important}
+  .btn.copied::before{content:"✓"; font-weight:900}
+  @media (prefers-reduced-motion:no-preference){ .btn.copied::before{display:inline-block; animation:tapPop .4s cubic-bezier(.3,1.7,.5,1)} }
+  /* chip burst (marking a payment paid, saving a vote) */
+  .burst{position:fixed; left:0; top:0; width:0; height:0; z-index:60; pointer-events:none}
+  .burst i{position:absolute; left:-9px; top:-9px; width:18px; height:18px; border-radius:50%; background:var(--c); border:3px dashed rgba(255,255,255,.9); box-shadow:0 2px 6px rgba(0,0,0,.35);
+    animation:burstOut .95s cubic-bezier(.15,.7,.4,1) forwards}
+  @keyframes burstOut{0%{transform:translate(0,0) scale(.4) rotate(0)} 55%{opacity:1} 100%{transform:translate(var(--dx), var(--dy)) scale(1) rotate(var(--r)); opacity:0}}
+  /* badges + fun facts on the player card */
+  .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
+  .badges{list-style:none; margin:12px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px}
+  .badges li{display:inline-flex; align-items:center; gap:6px; background:#FBF0CF; border:1px solid #EBD08A; color:#5A4206; border-radius:999px; padding:5px 11px 5px 8px; font-weight:800; font-size:.84rem; cursor:default}
+  .badges li .e{font-size:1rem; line-height:1}
+  .badges li.cool{background:#E6EEF8; border-color:#B9CDE6; color:#1F3F66}
+  .facts{margin:12px 0 0; padding:0; list-style:none; display:grid; gap:6px}
+  .facts li{background:var(--paper-2); border-radius:12px; padding:9px 12px; font-size:.92rem; line-height:1.35}
+  .facts li b{font-weight:800}
+  /* skeleton while the sheet loads */
+  .skel{display:block; border-radius:10px; background:linear-gradient(90deg, rgba(255,255,255,.08) 25%, rgba(255,255,255,.2) 50%, rgba(255,255,255,.08) 75%); background-size:300% 100%}
+  .card .skel, .skel.lite{background-color:transparent; background-image:linear-gradient(90deg, #ECE8DF 25%, #F7F4EE 50%, #ECE8DF 75%); background-size:300% 100%}
+  @media (prefers-reduced-motion:no-preference){ .skel{animation:shimmer 1.3s linear infinite} @keyframes shimmer{from{background-position:100% 0} to{background-position:-50% 0}} }
+  .hero .pcard.skel-card{box-shadow:none; border:1px dashed rgba(255,244,242,.3)}
+  .hero .pcard.skel-card::before{display:none}
+  .skel-lines{display:grid; gap:10px; width:100%}
+  @media (max-width:620px){ .hero-txt .skel{margin-inline:auto} }
+  .hero[aria-busy] .hero-txt{width:100%; max-width:420px}
+  /* empty leaderboard */
+  .empty-hero{text-align:center; padding:26px 18px}
+  .empty-hero .suits{font-size:2rem; letter-spacing:.3em; color:var(--suit); margin-bottom:6px}
+  .empty-hero h2{margin:0 0 6px; color:var(--ink)}
+  .empty-hero .btns{justify-content:center}
+  /* keyboard shortcuts hint + quiet refresh toast */
+  .kbd-help{position:fixed; right:16px; bottom:16px; z-index:55; background:var(--ink); color:var(--paper); border-radius:14px; padding:14px 16px; box-shadow:0 18px 40px rgba(0,0,0,.45); font-size:.9rem; max-width:280px}
+  .kbd-help h3{margin:0 0 8px; font-family:var(--display); font-size:1.05rem; color:var(--paper)}
+  .kbd-help dl{display:grid; grid-template-columns:auto 1fr; gap:6px 12px; margin:0}
+  .kbd-help kbd{display:inline-block; min-width:1.6em; text-align:center; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.25); border-radius:6px; padding:1px 6px; font-family:inherit; font-weight:800}
+  .kbd-help dd{margin:0; color:#E7DED0}
+  @media (hover:none){ .kbd-help{display:none} }
+  /* Connection banner */
+  .netbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; background:rgba(25,3,7,.55); border:1px solid rgba(255,142,156,.5); color:var(--on-back); border-radius:12px; padding:10px 14px; margin:6px 0 14px; font-size:.92rem}
+  .netbar .btn{background:var(--paper); color:var(--ink)}
+
+
   /* Live game */
   .live-head{display:flex; justify-content:space-between; align-items:flex-end; gap:16px; flex-wrap:wrap; margin-bottom:6px}
   .live-dot{color:var(--suit)}
@@ -520,8 +658,8 @@
   .layer .seat, .layer .bet{pointer-events:auto}
   .pboard{position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); display:flex; gap:clamp(3px,.8vw,8px)}
   .pboard .slot{width:clamp(44px,9vw,78px); aspect-ratio:5/7; border-radius:6px; border:1.5px dashed rgba(255,255,255,.12)}
-  .pot{position:absolute; left:50%; top:64%; transform-origin:50% 100%; transform:translate(-50%,-100%) rotateX(calc(-1 * var(--tilt))); display:flex; align-items:center; gap:8px; background:rgba(0,0,0,.35); color:var(--paper); border-radius:999px; padding:4px 12px 4px 6px; font-size:.9rem; white-space:nowrap}
-  .pot .stack{width:22px; height:22px; border-radius:50%; background:#D9A93A; border:2px dashed #fff; box-shadow:0 calc(var(--n,1) * -2px) 0 -2px #C8102E, 0 calc(var(--n,1) * -4px) 0 -2px #1F5FA8}
+  .room .pot{position:absolute; left:50%; top:64%; transform-origin:50% 100%; transform:translate(-50%,-100%) rotateX(calc(-1 * var(--tilt))); display:flex; align-items:center; gap:8px; background:rgba(0,0,0,.35); color:var(--paper); border-radius:999px; padding:4px 12px 4px 6px; font-size:.9rem; white-space:nowrap}
+  .room .pot .stack{width:22px; height:22px; border-radius:50%; background:#D9A93A; border:2px dashed #fff; box-shadow:0 calc(var(--n,1) * -2px) 0 -2px #C8102E, 0 calc(var(--n,1) * -4px) 0 -2px #1F5FA8}
   .center-msg{position:absolute; left:50%; top:46%; transform:translate(-50%,-50%) scale(.9); opacity:0; pointer-events:none; text-align:center; transition:opacity .3s, transform .3s; z-index:3}
   .center-msg.show{opacity:1; transform:translate(-50%,-50%) scale(1)}
   .center-msg.soft{color:rgba(255,244,242,.8); font-weight:700}
@@ -758,8 +896,8 @@
   .act-msg{font-weight:700; color:var(--ink-2)} .act-msg.turn{color:var(--ink); font-family:var(--display); font-size:1.2rem}
   .arow{display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; width:100%; max-width:520px}
   .abtn{border:0; border-radius:14px; padding:14px 8px; font-weight:800; font-size:1rem; cursor:pointer}
-  .abtn.fold{background:#E9E4DA; color:var(--ink)} .abtn.call{background:var(--win); color:#fff} .abtn.raise{background:var(--ink); color:var(--paper)}
-  .abtn:disabled{opacity:.5}
+  .abtn.fold{background:#E9E4DA; color:var(--ink)} .abtn.check{background:var(--win); color:#fff} .abtn.call{background:#D98A1E; color:#fff} .abtn.raise{background:var(--ink); color:var(--paper)}
+  .arow .abtn{margin:0; align-self:stretch} .abtn:disabled{background:#ECE8E1; color:#A9A39A; cursor:default; box-shadow:none} .abtn:disabled .ahint{opacity:.9}
   .rpanel{display:grid; gap:10px; width:100%; max-width:520px; justify-items:center}
   .rrow{display:flex; align-items:center; gap:14px}
   .rval{font-family:var(--display); font-weight:700; font-size:1.9rem; min-width:5ch; text-align:center}
@@ -769,8 +907,8 @@
   .rpanel .rrow{display:flex; align-items:center; gap:14px} .rpanel .rval{font-family:var(--display); font-size:1.6rem; width:5.2em; text-align:center; border:1.5px solid #E2DBCF; border-radius:12px; background:#fff; color:var(--ink); padding:4px 6px}
   .presets .chipbtn{display:grid; justify-items:center; line-height:1.1; padding:6px 12px} .presets .chipbtn small{font-size:.7rem; opacity:.7; font-weight:700} .presets .chipbtn.on{background:var(--ink); color:var(--paper); border-color:var(--ink)} .presets .chipbtn.allin{border-color:var(--suit); color:var(--suit)} .presets .chipbtn.allin.on{background:var(--suit); color:#fff}
   .rpanel .cc-b{width:42px; height:42px}
-  dialog.sheet .presets:has(small){grid-template-columns:repeat(auto-fill, minmax(96px, 1fr))} dialog.sheet .presets:has(small) .chipbtn{border-radius:14px; padding:8px 6px} /* Taya amounts: '₱10 each' on one line */
-  .presets{display:grid !important; grid-template-columns:repeat(auto-fill, minmax(64px, 1fr)); gap:6px; width:100%; padding:2px; box-sizing:border-box} .presets .chipbtn{min-width:0; padding:6px 4px}
+  dialog.sheet .presets:has(small){grid-template-columns:repeat(auto-fit, minmax(96px, 1fr))} dialog.sheet .presets:has(small) .chipbtn{border-radius:14px; padding:8px 6px} /* Taya amounts: '₱10 each' on one line */
+  .presets{display:grid !important; grid-template-columns:repeat(auto-fit, minmax(64px, 1fr)); gap:6px; width:100%; padding:2px; box-sizing:border-box} .presets .chipbtn{min-width:0; padding:6px 4px}
   .rpanel .btn{position:sticky; bottom:0; z-index:1; box-shadow:0 -8px 12px var(--paper)}
   @media (min-width:900px) and (min-aspect-ratio:4/3){
     .rpanel{max-width:860px; grid-template-columns:auto 1fr; align-items:center; column-gap:18px; row-gap:8px}
@@ -1082,6 +1220,98 @@
   }
   @media (max-width:380px){ .tabs .seg{gap:2px} .tabs a{flex:1 1 auto; min-width:0; font-size:.78rem; gap:3px; padding:9px 4px} .tabs a::before{font-size:.9rem} .tabs a .tcount{min-width:16px; height:16px; padding:0 4px; margin-left:0} } /* 360px: the Play pill and its badge stay inside the bar */
   @media all{ .btn,.tri button,.chipbtn{transition:background .15s, border-color .15s, color .15s} }
+  /* tonight sheet, recap awards, lobby cards, ghost fun */
+  .rbtn.tn-btn.up{color:#9BE7B9; border-color:rgba(80,200,130,.5)} .rbtn.tn-btn.down{color:#FFB3AE; border-color:rgba(230,90,80,.5)}
+  @media (min-width:900px){ .room.full .rinfo span.tn-clock{display:inline} }
+  .tn-tabs{margin:12px 0 10px; display:flex; flex-wrap:wrap; gap:6px}
+  .tn-list{display:grid; gap:6px}
+  .tn-row{display:grid; grid-template-columns:28px minmax(0,1fr) auto auto; align-items:center; gap:10px; padding:8px 10px; border-radius:12px; background:rgba(0,0,0,.04)}
+  .tn-row.me{outline:2px solid var(--suit, #C8102E); outline-offset:-2px}
+  .tn-row .tn-nm{display:grid; min-width:0} .tn-row .tn-nm b{overflow:hidden; text-overflow:ellipsis; white-space:nowrap} .tn-row .tn-nm small{opacity:.7; font-size:.76rem}
+  .tn-rk{text-align:center; opacity:.8} .tn-net{font-size:1.02rem; min-width:64px; text-align:right}
+  .recap .tn-row{grid-template-columns:minmax(0,1fr) auto auto}
+  .spark{display:inline-flex; color:inherit}
+  .tn-hi{display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:8px; margin-top:12px}
+  .tn-card{display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:12px; background:rgba(0,0,0,.04)} .tn-card > div{display:grid; gap:2px; min-width:0} .tn-card small{opacity:.7}
+  .tn-ic{font-size:1.5rem; line-height:1}
+  .tn-cards{display:inline-flex; gap:3px; flex-wrap:wrap; margin-top:3px} .aw .tn-cards{gap:2px; flex-wrap:nowrap} .aw .tn-cards .pc.sm{width:22px}
+  .tn-hands{display:grid; gap:8px}
+  .tn-hand{padding:8px 10px; border-radius:12px; background:rgba(0,0,0,.04); display:grid; gap:6px}
+  .tn-hh{display:flex; gap:8px; align-items:center} .tn-hh > span{flex:1; min-width:0; font-size:.88rem}
+  .tn-hb{display:flex; align-items:center; justify-content:space-between; gap:8px} .tn-pot{opacity:.7}
+  .tn-shown{display:flex; flex-wrap:wrap; gap:10px} .tn-sh{display:grid; gap:1px} .tn-sh small{opacity:.7; font-size:.72rem}
+  .tn-fire{border:1.5px solid rgba(0,0,0,.15); background:transparent; color:var(--ink, #222); border-radius:999px; padding:3px 10px; font-weight:700; cursor:pointer; white-space:nowrap}
+  .tn-fire.on{background:#FFE2C2; border-color:#F39A3D}
+  .recap{margin-top:18px} .recap h3{margin-bottom:8px}
+  .aw-grid{display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:8px}
+  .aw{display:grid; gap:2px; align-content:start; padding:10px 12px; border-radius:14px; background:linear-gradient(160deg, #FFF8E6, #FFEFD0); border:1.5px solid #EED7A1; color:#3B2A10; animation:awIn .5s both}
+  .aw small{text-transform:uppercase; letter-spacing:.05em; font-size:.68rem; font-weight:800; opacity:.7} .aw b{font-size:1.05rem} .aw .aw-x{font-size:.82rem} .aw-ic{font-size:1.6rem; line-height:1.1}
+  .aw-hot{margin-top:10px; background:#FFF0E4}
+  @keyframes awIn{from{opacity:0; transform:translateY(8px) scale(.96)} to{opacity:1; transform:none}}
+  .go-help{margin-top:6px}
+  .lobby-pills{display:flex; flex-wrap:wrap; gap:6px; justify-content:center; margin:0 0 10px}
+  .lobby-pills span{background:rgba(0,0,0,.05); border-radius:999px; padding:4px 10px; font-size:.84rem; font-weight:700}
+  .lobby-games{display:grid; gap:8px; margin:6px 0 12px}
+  .lobby-game{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; background:rgba(0,0,0,.04); flex-wrap:wrap}
+  .lobby-game.warn{background:#FFF3D6; border:1.5px solid #E7C66A}
+  .lg-ic{font-size:1.5rem} .lg-tx{display:grid; flex:1 1 200px; min-width:0} .lg-tx small{opacity:.75} .lg-b{display:flex; gap:6px; flex-wrap:wrap}
+  .gkit{display:grid; gap:6px; width:100%}
+  .gk-row{display:flex; flex-wrap:wrap; gap:6px; align-items:center; justify-content:center; font-weight:700; font-size:.88rem}
+  .gk-row .chipbtn{padding:5px 10px; font-size:.82rem}
+  .gbub{position:absolute; z-index:30; transform:translate(-50%,-100%); background:rgba(245,240,255,.95); color:#2A1840; border-radius:14px; padding:5px 11px; font-weight:700; font-size:.9rem; max-width:220px; box-shadow:0 6px 18px rgba(0,0,0,.35); pointer-events:none; display:grid; text-align:center; animation:gbIn .3s both, gbOut .5s 3.6s forwards}
+  .gbub small{font-size:.68rem; opacity:.7} .gbub.top{left:50%; transform:translate(-50%,0)}
+  .gbub.big{font-size:1.9rem; background:transparent; box-shadow:none; padding:0; animation:gbIn .3s both, gbOut .5s 1.8s forwards} .gbub.big.top{font-size:1.2rem; background:rgba(245,240,255,.9); padding:4px 10px}
+  @keyframes gbIn{from{opacity:0; margin-top:8px}} @keyframes gbOut{to{opacity:0; margin-top:-10px}}
+  .haunt-v{position:absolute; inset:0; z-index:25; pointer-events:none; background:#05000a; animation:flick 1.8s steps(1) both}
+  @keyframes flick{0%{opacity:.85} 8%{opacity:0} 16%{opacity:.7} 22%{opacity:.1} 30%{opacity:.9} 44%{opacity:0} 52%{opacity:.6} 60%{opacity:0} 100%{opacity:0}}
+  .rattle{animation:rattle .12s linear 10}
+  @keyframes rattle{0%,100%{translate:0 0} 25%{translate:-3px 1px} 50%{translate:3px -1px} 75%{translate:-2px -1px}}
+  .boo{position:absolute; left:50%; top:50%; z-index:31; font-size:9rem; pointer-events:none; translate:-50% -50%; animation:boo 1.6s ease-out forwards; filter:drop-shadow(0 0 30px rgba(200,180,255,.8))}
+  @keyframes boo{0%{opacity:0; scale:.2; rotate:-20deg} 25%{opacity:1; scale:1.25; rotate:8deg} 60%{opacity:1; scale:1.05} 100%{opacity:0; scale:1.6; translate:-50% -90%}}
+  .calm .boo, .calm .haunt-v{display:none} .calm .rattle{animation:none}
+  .drama-v{position:absolute; inset:0; z-index:4; pointer-events:none; background:radial-gradient(ellipse at 50% 55%, transparent 35%, rgba(0,0,0,.72) 100%); animation:dramaIn .6s both, heartbeat 1.4s .6s ease-in-out infinite}
+  @keyframes dramaIn{from{opacity:0}} @keyframes heartbeat{0%,100%{opacity:1} 15%{opacity:.75} 30%{opacity:1} 45%{opacity:.8}}
+  .drama-b{position:absolute; left:50%; top:16%; z-index:26; translate:-50% 0; display:grid; justify-items:center; pointer-events:none; color:#fff; text-shadow:0 4px 24px rgba(255,60,40,.8); animation:dramaB 2.6s ease-out forwards}
+  .drama-b b{font-family:var(--display); font-size:clamp(2.2rem, 9vw, 4.4rem); letter-spacing:.06em; line-height:1} .drama-b small{font-weight:800; font-size:1rem; opacity:.9}
+  @keyframes dramaB{0%{opacity:0; scale:2.2} 14%{opacity:1; scale:1} 80%{opacity:1} 100%{opacity:0; scale:.92}}
+  .coinrain{position:absolute; inset:0; overflow:hidden; pointer-events:none; z-index:24}
+  .coinrain i{position:absolute; top:-40px; font-style:normal; animation:coinFall linear forwards}
+  @keyframes coinFall{0%{transform:translateY(0) rotate(0)} 100%{transform:translateY(110vh) rotate(540deg)}}
+  .bigwin{position:absolute; left:50%; top:30%; z-index:27; translate:-50% -50%; display:grid; justify-items:center; pointer-events:none; animation:bigwin 2.9s cubic-bezier(.2,1.4,.4,1) forwards; text-align:center}
+  .bigwin b{font-family:var(--display); font-size:clamp(1.8rem, 7vw, 3.6rem); line-height:1; background:linear-gradient(180deg, #FFF6C8, #F2C14E 55%, #B9801A); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 4px 0 #5A2E05) drop-shadow(0 10px 22px rgba(0,0,0,.5))}
+  .bigwin small{color:#fff; font-weight:800; font-size:1.05rem; text-shadow:0 2px 10px rgba(0,0,0,.7)}
+  .bigwin.t3 b{font-size:clamp(2.2rem, 9vw, 4.6rem)}
+  @keyframes bigwin{0%{opacity:0; scale:.3} 18%{opacity:1; scale:1.08} 30%{scale:1} 82%{opacity:1} 100%{opacity:0; scale:1.1}}
+  .ach{position:fixed; left:50%; top:max(64px, env(safe-area-inset-top)); z-index:90; translate:-50% 0; display:flex; gap:10px; align-items:center; background:linear-gradient(135deg, #2A1A05, #4A2E08); color:#FFE9B0; border:1.5px solid #D9A93A; border-radius:16px; padding:8px 16px 8px 10px; box-shadow:0 12px 32px rgba(0,0,0,.45); animation:achIn .45s cubic-bezier(.2,1.5,.4,1) both; pointer-events:none; max-width:min(92vw, 360px)}
+  .ach.out{animation:achOut .4s ease-in forwards}
+  .ach-ic{font-size:1.9rem} .ach > div{display:grid; line-height:1.2} .ach small{font-size:.64rem; text-transform:uppercase; letter-spacing:.1em; opacity:.75; font-weight:800} .ach b{font-size:1rem; color:#fff} .ach span{font-size:.82rem}
+  @keyframes achIn{from{opacity:0; translate:-50% -30px; scale:.9}} @keyframes achOut{to{opacity:0; translate:-50% -24px}}
+  .calm .drama-v, .calm .drama-b, .calm .bigwin, .calm .ach{animation:none}
+  .calm .drama-b, .calm .coinrain, .calm .drama-v{display:none}
+  /* ===== Polish pass: wrapping, alignment, consistent button rows ===== */
+  h1,h2,h3,summary,.lobby-line,.al-t{text-wrap:balance}
+  p,.sub,.note,.msg,small,.act-msg{text-wrap:pretty}
+  .nowrap{white-space:nowrap}
+  .tabs a::before{content:attr(data-suit) "\FE0E"}
+  .pf-chart .cap{flex-wrap:wrap} .pf-chart .cap span{white-space:nowrap}
+  .lobby-head{display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:12px; align-items:center}
+  .lobby-head > div{display:contents} .lobby-head h2{grid-column:1; grid-row:1; margin:0} .lobby-head .conn{grid-column:2; grid-row:1}
+  .lobby-head > div > p{grid-column:1 / -1; grid-row:2; margin-top:6px !important}
+  .gameover .btns > .btn-red{order:-1}
+  dialog.sheet > .btn{display:flex; width:100%; margin-top:8px}
+  @media (max-width:620px){
+    .hero-btns{display:grid; grid-template-columns:1fr 1fr; width:100%; max-width:380px; margin-inline:auto}
+    .hero-btns > .btn-red, .hero-btns > .btn:last-child:nth-child(2){grid-column:1 / -1}
+    .hero-btns > .btn-sm{padding-inline:8px}
+  }
+  @media (max-width:520px){
+    #boardTable th:nth-child(5), #boardTable td:nth-child(5), #boardTable th:nth-child(6), #boardTable td:nth-child(6){display:none}
+    .add-sec .addp{grid-template-columns:1fr}
+    .lobby .chips.buyrow{display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:6px}
+    .lobby .chips.buyrow .chipbtn{padding:9px 0; font-size:.9rem}
+    .lobby > .btns, .gameover .btns{display:grid; grid-template-columns:1fr}
+    .lobby > .btns .btn, .gameover .btns .btn{width:100%}
+  }
 </style>
 </head>
 <body>
@@ -1108,6 +1338,7 @@
   </nav>
 
   <div id="testBanner" class="banner test" hidden><span><b>Test mode.</b> Play with a copy of your real players and games. Nothing is saved to the Sheet.</span><span class="test-acts"><button type="button" class="btn btn-sm" id="testFill">Fill a sample table</button><a class="btn btn-sm" href="./" id="testExit">Leave test mode</a></span></div>
+  <div id="netBar" class="netbar" role="alert" hidden></div>
   <div id="demoBanner" class="banner" hidden>Preview with sample players. It isn't connected to the Google Sheet yet, so nothing is saved.</div>
 
   <main>
@@ -1128,6 +1359,7 @@
     <!-- SETTLE -->
     <section class="view" id="view-settle" hidden>
       <div class="live-wrap" id="liveCard"><div class="card"><div class="empty">Loading…</div></div></div>
+      <div id="owedCard" hidden></div>
       <details class="alt" id="pasteMode">
         <summary>Or paste the list from the group chat</summary>
         <div class="alt-body">
@@ -1181,8 +1413,9 @@ Khelvin = 0"></textarea>
       <div class="stats" id="stats"></div>
       <div class="card">
         <div class="tbl-wrap"><table class="board" id="boardTable"></table></div>
-        <p class="note">Net is total winnings minus total buy-ins across every game in this season. Last 5 runs oldest to newest: green for a winning night, red for a losing one.</p>
+        <p class="note">Net is total winnings minus total buy-ins across every game in this season. Last 5 runs oldest to newest: green for a winning night, red for a losing one. Tap a player for their stats.</p>
       </div>
+      <div class="card" id="playerCard" hidden></div>
       <h2 class="felt-h">Game history</h2>
       <div id="games" style="display:grid; gap:12px"></div>
     </section>
@@ -1246,14 +1479,16 @@ function fmtDate(d){
 }
 function today(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 async function copyText(text, btn){
-  const old = btn.textContent;
-  try{ await navigator.clipboard.writeText(text); btn.textContent = 'Copied'; }
+  if(!btn.dataset.label) btn.dataset.label = btn.textContent;   // a second tap mid-feedback must not make "Copied" the label
+  const old = btn.dataset.label; let ok = false;
+  try{ await navigator.clipboard.writeText(text); ok = true; }
   catch(e){
     const ta = h('textarea', {style:'position:fixed;left:-9999px;top:0'}); ta.value = text; document.body.append(ta); ta.select();
-    let ok = false; try{ ok = document.execCommand('copy'); }catch(_){}
-    ta.remove(); btn.textContent = ok ? 'Copied' : 'Copy failed. Select the text instead.';
+    try{ ok = document.execCommand('copy'); }catch(_){}
+    ta.remove();
   }
-  setTimeout(() => btn.textContent = old, 1800);
+  btn.textContent = ok ? 'Copied' : 'Copy failed. Select the text instead.'; btn.classList.toggle('copied', ok); if(ok && typeof chipBurst === 'function') chipBurst(btn, 8);
+  clearTimeout(btn._ct); btn._ct = setTimeout(() => { btn.textContent = old; btn.classList.remove('copied'); }, 1900);
 }
 function knownPlayers(){
   const m = new Map();
@@ -1358,12 +1593,22 @@ async function api(body){
 function applyState(j){
   // a poll whose dates have all passed is finished: it no longer counts as the next game
   if('poll' in j && j.poll && (j.poll.slots || []).length){ const today = ymdOf(new Date()); if(j.poll.slots.every(x => String(x.when || '').slice(0, 10) < today)){ S.pastPoll = j.poll; j = Object.assign({}, j, {poll:null}); } else S.pastPoll = null; }
+  else if('poll' in j) S.pastPoll = null;
   if('poll' in j){ S.poll = j.poll; S.votes = j.votes || []; S.sessions = j.sessions || []; S.loaded = true; S.live = 'live' in j ? j.live : undefined; }
 }
 async function load(){
-  try{ applyState(await api({action:'state'})); }
-  catch(e){ $('#nextLine').textContent = 'Couldn’t reach the sheet. Refresh to try again.'; }
-  renderAll();
+  const slow = setTimeout(() => { if(!S.loaded) $('#nextLine').textContent = 'Still dealing… the sheet can take a few seconds.'; }, 6000);
+  try{ applyState(await api({action:'state'})); netBar(false); }
+  catch(e){ $('#nextLine').textContent = S.loaded ? $('#nextLine').textContent : 'Couldn’t reach the sheet.'; netBar(true); }
+  clearTimeout(slow); renderAll();
+  if(route.last && route.last !== 'play') viewIn(route.last);
+}
+function netBar(show){
+  const bar = $('#netBar'); if(!bar) return;
+  bar.hidden = !show; bar.replaceChildren(); if(!show) return;
+  const b = h('button', {type:'button', class:'btn btn-sm', text:'Try again'});
+  b.addEventListener('click', async () => { b.disabled = true; b.textContent = 'Trying…'; await load(); });
+  bar.append(h('span', null, h('b', {text:'Can’t reach the sheet right now. '}), navigator.onLine === false ? 'You look offline. Check your connection.' : 'It may be busy. Give it a moment.'), b);
 }
 
 // ===== Header =====
@@ -1373,8 +1618,13 @@ function renderHeader(){
   if(!S.loaded) return;
   if(p){
     const host = topHost();
-    el.append('Next game: ', h('b', {text:p.slots.map(s => fmtWhen(s.when)).join(' / ') + (host ? ' · at ' + host + '’s' : '')}));
-  } else { el.textContent = 'No game scheduled yet.'; if(S.pastPoll) el.append(' Last game: ', h('b', {text:S.pastPoll.slots.map(x => fmtWhen(x.when)).join(' / ')})); }
+    const cd = p.slots.length === 1 ? countdownText(daysUntil(p.slots[0].when)) : '';
+    el.append('Next game: ', h('b', {text:p.slots.map(s => fmtWhen(s.when)).join(' / ') + (host ? ' · at ' + host + '’s' : '')}), cd ? h('span', {class:'nowrap', text:'\u00a0· ' + cd.toLowerCase()}) : '');
+  } else {
+    el.textContent = 'No game scheduled yet.'; const last = latestSession();
+    if(S.pastPoll) el.append(' Last game: ', h('b', {text:S.pastPoll.slots.map(x => fmtWhen(x.when)).join(' / ')}));
+    else if(last && last.date) el.append(' Last game: ', h('b', {text:fmtWhen(last.date)}));
+  }
 }
 
 // ===== Schedule =====
@@ -1423,37 +1673,47 @@ function pollMessage(){
 }
 function renderHero(){
   const el = $('#heroCard'); el.replaceChildren();
-  if(!S.loaded) return;
+  if(!S.loaded){ el.append(h('div', {class:'hero', 'aria-busy':'true'}, h('div', {class:'pcard skel-card skel'}), h('div', {class:'hero-txt'}, skelLines([30, -80, 60, 45])))); return; }
   const p = S.poll; const deal = S.dealt ? '' : ' deal'; S.dealt = true;
   if(!p){
+    const ns = nextSaturday(), past = S.pastPoll && S.pastPoll.slots[0];
+    const start = h('button', {type:'button', class:'btn btn-red', text:'Start the poll for ' + fmtWhen(ns)});
+    start.addEventListener('click', openHostTools);
     el.append(h('div', {class:'hero'},
       h('div', {class:'pcard back' + deal}, h('div', {class:'face'}, h('div', {class:'back-txt', text:'Not dealt yet'}))),
-      h('div', {class:'hero-txt'}, h('h2', {text:'No game this week yet'}), h('p', {text:'Open Host tools below and start the Saturday poll. Then share it in the group chat.'}))));
+      h('div', {class:'hero-txt'}, h('div', {class:'cdown idle', text:'Between games'}),
+        h('h2', {text:past ? 'That one’s in the books' : 'No game on the books yet'}),
+        h('p', {text:(past ? 'The ' + fmtWhen(past.when) + ' game has passed. ' : '') + 'Next up could be ' + fmtWhen(ns) + '. Start a poll, drop the link in the group chat, and see who’s in.'}),
+        h('div', {class:'hero-btns'}, start, latestSession() ? h('a', {class:'btn btn-ghost', href:'#board', text:'Leaderboard'}) : null))));
     return;
   }
-  const s = p.slots[0]; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s.when) || [];
+  const multi = p.slots.length > 1, lead = multi ? p.slots.find(x => x.id === bestSlot()) : null;
+  const s = lead || p.slots[0]; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s.when) || [];
   const d = new Date(+m[1], +m[2] - 1, +m[3]);
   const t = slotTally(s.id); const host = topHost();
   const wd = d.toLocaleDateString('en-US', {weekday:'long'}), mo = d.toLocaleDateString('en-US', {month:'long'});
   const ix = cls => h('div', {class:'ix' + cls}, String(d.getDate()), h('small', {text:'♥'}));
-  const count = t.yes.length + ' in' + (t.maybe.length ? ', ' + t.maybe.length + ' maybe' : '') + (t.no.length ? ', ' + t.no.length + ' out' : '') + '.';
+  const meK = key(store('pokerName') || ''), voted = meK && S.votes.some(v => key(v.name) === meK);
+  const count = (multi ? fmtWhen(s.when) + ': ' : '') + t.yes.length + ' in' + (t.maybe.length ? ', ' + t.maybe.length + ' maybe' : '') + (t.no.length ? ', ' + t.no.length + ' out' : '') + '.';
   el.append(h('div', {class:'hero'},
     h('div', {class:'pcard' + deal, role:'img', 'aria-label':wd + ', ' + mo + ' ' + d.getDate()}, ix(''), ix(' br'),
       h('div', {class:'face'}, h('div', {class:'wd', text:wd}), h('div', {class:'day', text:String(d.getDate())}), h('div', {class:'mo', text:mo}))),
     h('div', {class:'hero-txt'},
-      h('h2', {text:host ? wd + ' at ' + host + '’s' : wd + ' night, host not picked yet'}),
+      !multi ? h('div', {class:'cdown' + (daysUntil(s.when) === 0 ? ' now' : ''), text:countdownText(daysUntil(s.when))}) : h('div', {class:'cdown', text:p.slots.length + ' dates to pick from' + (lead ? ' · ' + wd.slice(0, 3) + ' leads' : '')}),
+      h('h2', {text:multi ? (lead ? wd + ' is out in front' : 'Which night works?') : host ? wd + ' at ' + host + '’s' : wd + ' night, host not picked yet'}),
       h('p', {text:S.votes.length ? count : 'Nobody has voted yet. Be the first to say you’re in.'}),
-      (t.yes.length || t.maybe.length) ? h('ul', {class:'inlist', 'aria-label':'Who’s coming'}, t.yes.map(n => h('li', {text:n})), t.maybe.map(n => h('li', {class:'m', text:n + '?'}))) : null,
-      h('a', {class:'btn btn-red', href:'#vote', text:'Vote now'}))));
+      (t.yes.length || t.maybe.length || t.no.length) ? h('ul', {class:'inlist', 'aria-label':'Who’s coming'}, t.yes.map(n => h('li', {class:key(n) === meK ? 'me' : null, text:n})), t.maybe.map(n => h('li', {class:'m' + (key(n) === meK ? ' me' : ''), text:n + '?'})), t.no.map(n => h('li', {class:'o' + (key(n) === meK ? ' me' : ''), title:n + ' can’t make it', text:n}))) : null,
+      h('div', {class:'hero-btns'}, h('a', {class:'btn btn-red', href:'#vote', text:voted ? 'Change my vote' : 'Vote now'}), calButtons(p, 'btn btn-ghost btn-sm')))));
+  stagger(el, '.hero-txt > *');
   el.querySelector('a[href="#vote"]').addEventListener('click', e => { e.preventDefault(); $('#voteCard').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'}); const n = $('#voteName'); if(n) n.focus({preventScroll:true}); });
 }
 function renderSchedule(){
   const p = S.poll, pollCard = $('#pollCard'), voteCard = $('#voteCard'), lockedCard = $('#lockedCard');
   lockedCard.replaceChildren(); pollCard.replaceChildren(); voteCard.replaceChildren();
   renderHero();
-  if(!S.loaded){ pollCard.append(h('div', {class:'empty', text:'Loading the poll…'})); return; }
+  if(!S.loaded){ pollCard.append(skelLines([25, -55, 40, 90, 70, 80])); voteCard.hidden = true; return; }
   if(!p){
-    pollCard.append(h('h2', {text:S.pastPoll ? 'That game’s done' : 'No poll yet'}), h('p', {class:'sub', text:(S.pastPoll ? fmtWhen(S.pastPoll.slots[0].when) + ' has passed. ' : '') + 'The host can start the next poll under Host tools below.'}));
+    recapCard(pollCard);
     voteCard.hidden = true; renderHostTools(); return;
   }
   const best = p.slots.length > 1 ? bestSlot() : null;
@@ -1475,6 +1735,7 @@ function renderSchedule(){
   }
   const cb = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Copy for Messenger'}); cb.addEventListener('click', () => copyText(pollMessage(), cb));
   pollCard.append(h('div', {class:'btns'}, cb));
+  stagger(pollCard, '.slot, .tally');
 
   voteCard.hidden = false;
   renderVoteForm();
@@ -1533,7 +1794,9 @@ function renderVoteForm(){
     try{
       applyState(await api({action:'vote', pollId:p.id, name:d.name, slots, host:d.host}));
       store('pokerName', d.name); d.touched = false;
-      renderAll(); setMsg($('#voteCard .msg'), 'Vote saved. Thanks, ' + d.name + '.', 'ok');
+      renderAll(); const inN = Object.values(slots).includes('yes');
+      setMsg($('#voteCard .msg'), inN ? 'You’re in, ' + d.name + '. See you at the table.' : 'Vote saved. Thanks, ' + d.name + '.', 'ok');
+      if(inN) chipBurst($('#voteCard .btn-red'), 18);
     }catch(e){ setMsg(msg, e.message, 'err'); save.disabled = false; save.textContent = 'Save my vote'; }
   });
   card.append(h('div', {class:'btns'}, save), msg);
@@ -1583,7 +1846,7 @@ function renderEditor(){
   const names = S.calc.map(r => r.name.trim()).filter(Boolean);
   S.calc.forEach((r, i) => {
     const inp = (field, cl, ph, extra) => { const x = h('input', Object.assign({class:cl, placeholder:ph, 'aria-label':ph + ' for row ' + (i + 1)}, extra || {})); x.value = r[field]; x.addEventListener('input', () => { r[field] = x.value; if(field === 'name') refreshPaidTo(); renderSettleResults(); }); return x; };
-    const sel = h('select', {class:'c-name', 'aria-label':'Paid to, row ' + (i + 1)}, h('option', {value:'', text:'—'}), names.filter(n => key(n) !== key(r.name)).map(n => h('option', {value:n, text:n})));
+    const sel = h('select', {class:'c-name', 'aria-label':'Paid to, row ' + (i + 1)}, h('option', {value:'', text:'Nobody'}), names.filter(n => key(n) !== key(r.name)).map(n => h('option', {value:n, text:n})));
     if(r.preTo && ![...sel.options].some(o => key(o.value) === key(r.preTo))) sel.append(h('option', {value:r.preTo, text:r.preTo}));
     sel.value = [...sel.options].find(o => key(o.value) === key(r.preTo))?.value || '';
     sel.addEventListener('change', () => { r.preTo = sel.value; renderSettleResults(); });
@@ -1747,6 +2010,333 @@ function groupPicker(id, value, onChange){
   return sel;
 }
 
+// ===== Schedule extras: countdown, calendar, last-game recap =====
+function daysUntil(w){
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(w || ''); if(!m) return null;
+  const a = new Date(+m[1], +m[2] - 1, +m[3]), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  return Math.round((a - t0) / 864e5);
+}
+function countdownText(n){ return n == null ? '' : n < 0 ? 'Done' : n === 0 ? 'Tonight' : n === 1 ? 'Tomorrow' : n < 7 ? 'In ' + n + ' days' : n < 14 ? 'Next week' : 'In ' + Math.round(n / 7) + ' weeks'; }
+function latestSession(){ return S.sessions.length ? [...S.sessions].sort(byDateAsc).pop() : null; }
+function calLinks(p){
+  if(p.slots.length !== 1) return null;   // only once the date is settled
+  const sid = p.slots[0].id;
+  const s = p.slots.find(x => x.id === sid); if(!s) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s.when || ''); if(!m) return null;
+  const d1 = m[1] + m[2] + m[3], d2 = ymdOf(new Date(+m[1], +m[2] - 1, +m[3] + 1)).replace(/-/g, '');
+  const host = topHost(), title = 'Poker Night' + (host ? ' at ' + host + '’s' : '');
+  const link = location.href.split('#')[0].split('?')[0] + '#schedule', about = 'See who is in and vote: ' + link;
+  const esc = x => String(x).replace(/[\;,]/g, c => '\\' + c).replace(/\n/g, '\\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Poker Night//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+    'UID:' + esc((p.id || 'poll') + '-' + s.id) + '@poker-night', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''),
+    'DTSTART;VALUE=DATE:' + d1, 'DTEND;VALUE=DATE:' + d2, 'SUMMARY:' + esc(title), host ? 'LOCATION:' + esc(host + '’s place') : null,
+    'DESCRIPTION:' + esc(about), 'END:VEVENT', 'END:VCALENDAR'].filter(Boolean).join('\r\n');
+  const g = 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(title) + '&dates=' + d1 + '/' + d2 + '&details=' + encodeURIComponent(about) + (host ? '&location=' + encodeURIComponent(host + '’s place') : '');
+  return {ics:'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics), g, file:'poker-night-' + s.when.slice(0, 10) + '.ics'};
+}
+function calButtons(p, cl){
+  const c = calLinks(p); if(!c) return null;
+  return [h('a', {class:cl, href:c.ics, download:c.file, text:'Add to calendar'}), h('a', {class:cl, href:c.g, target:'_blank', rel:'noopener', text:'Google Calendar'})];
+}
+function openHostTools(){
+  const d = $('#hostTools'); if(!d) return; d.open = true;
+  const card = d.closest('.card') || d;
+  card.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'center'});
+  card.classList.remove('spot'); void card.offsetWidth; card.classList.add('spot');
+  setTimeout(() => { const i = $('#npHosts') || $('#npDate'); if(i) i.focus({preventScroll:true}); }, 400);
+}
+function recapCard(card){
+  const last = latestSession(), pd = S.pastPoll && S.pastPoll.slots[0] ? S.pastPoll.slots[0].when.slice(0, 10) : '';
+  if(pd && (!last || (last.date || '') < pd)) card.append(h('div', {class:'warn', style:'margin:0 0 16px'}, h('div', {class:'row'}, h('span', {text:'Played on ' + fmtWhen(pd) + '? Save it so the leaderboard counts it.'}), h('a', {class:'btn btn-ghost btn-sm', href:'#settle', text:'Settle up'}))));
+  if(!last){
+    card.append(h('div', {class:'eyebrow', text:'Fresh deck'}), h('h2', {text:'No games saved yet'}),
+      h('p', {class:'sub', text:'Start a poll, play, then save the night from Settle up. The leaderboard and history build from there.'}));
+    return;
+  }
+  const c = compute(last.players), top = [...c.rows].sort((a, b) => b.net - a.net);
+  const unpaid = last.settled ? 0 : c.transfers.filter(x => !(last.paid && last.paid[tKey(x)])).length;
+  const rc = h('button', {type:'button', class:'btn btn-red btn-sm', text:'Copy night recap'}); rc.addEventListener('click', () => copyText(nightRecap(last), rc));
+  card.append(h('div', {class:'eyebrow', text:'Last game'}), h('h2', {text:fmtDate(last.date) + (last.note ? ' · ' + last.note : '')}),
+    h('p', {class:'sub', text:c.rows.length + ' players · ' + peso(c.totalIn) + ' in play'}),
+    h('ol', {class:'recap', 'aria-label':'Top finishers'}, top.slice(0, 3).map((r, i) => h('li', null, h('span', {class:'rk', text:String(i + 1)}), h('span', {class:'nm', text:r.name}), h('b', {class:'num ' + cls(r.net), text:signed(r.net)})))),
+    h('p', {class:'net-line', text:unpaid ? unpaid + ' payment' + (unpaid === 1 ? ' is' : 's are') + ' still open from that night.' : 'Everyone is paid up from that night.'}),
+    h('div', {class:'btns'}, rc, h('a', {class:'btn btn-ghost btn-sm', href:'#board', text:'Full leaderboard'}), unpaid ? h('a', {class:'btn btn-ghost btn-sm', href:'#settle', text:'See who still owes'}) : null));
+  stagger(card, '.recap li');
+}
+
+// ===== Settle extras: money still owed from saved games =====
+function unpaidDebts(){
+  const out = [];
+  for(const s of S.sessions){ if(s.settled) continue; const c = compute(s.players); for(const x of c.transfers) if(!(s.paid && s.paid[tKey(x)])) out.push({s, t:x}); }
+  return out.sort((a, b) => byDateAsc(b.s, a.s));
+}
+function renderOwed(){
+  const box = $('#owedCard'); if(!box) return;
+  box.replaceChildren(); box.className = '';
+  if(!S.loaded || !S.sessions.length){ box.hidden = true; return; }
+  box.hidden = false;
+  const list = unpaidDebts();
+  if(!list.length){ box.append(h('div', {class:'owed-ok', role:'status', text:'All square. Every saved game is paid up.'})); return; }
+  box.className = 'card owed';
+  const msg = h('div', {class:'msg', role:'status'});
+  const head = h('span', {class:'count num'}), sub = h('p', {class:'sub'}), sumBox = h('div', {class:'owe-sum'});
+  // totals follow the tick boxes, so the reminder and the chips never show money that already landed
+  const refresh = first => {
+    const L = unpaidDebts(), owes = new Map(); for(const {t: x} of L) owes.set(x.from, round((owes.get(x.from) || 0) + x.amount));
+    const total = sum(L.map(x => x.t.amount));
+    if(first) cu(head, total, 'peso'); else { delete head.dataset.cu; head._cu = (head._cu || 0) + 1; head.textContent = peso(total); }   // stop any count-up still running
+    sub.textContent = L.length ? L.length + ' open payment' + (L.length === 1 ? '' : 's') + ' from saved games. Tick one off when the money lands.' : 'Everything here is ticked off. All square!';
+    sumBox.replaceChildren(...[...owes].sort((a, b) => b[1] - a[1]).map(([n, a]) => h('span', {text:n + ' owes ' + peso(a)})));
+    return L.length;
+  };
+  const row = ({s, t: x}) => {
+    const r = h('div', {class:'owe-row'});
+    const cb = h('input', {type:'checkbox', 'aria-label':'Mark ' + x.from + ' to ' + x.to + ' ' + peso(x.amount) + ' as paid'});
+    cb.addEventListener('change', async () => {
+      cb.disabled = true; r.classList.toggle('done', cb.checked);
+      try{
+        applyState(await api({action:'markPaid', id:s.id, key:tKey(x), paid:cb.checked})); renderBoard();
+        const left = refresh(false);
+        if(cb.checked && !left){ setMsg(msg, 'That’s the last one. Every saved game is paid up! 🎉', 'ok'); chipBurst(box, 36); }
+        else { setMsg(msg, x.from + ' → ' + x.to + (cb.checked ? ' marked paid.' : ' marked unpaid.'), 'ok'); if(cb.checked) chipBurst(cb, 14); }
+      }
+      catch(e){ cb.checked = !cb.checked; r.classList.toggle('done', cb.checked); setMsg(msg, e.message, 'err'); }
+      cb.disabled = false;
+    });
+    r.append(cb, h('div', {class:'who'}, x.from, h('span', {class:'arrow', text:'→'}), x.to, h('span', {class:'when', text:fmtDate(s.date) + (s.note ? ' · ' + s.note : '')})), h('div', {class:'amt num', text:peso(x.amount)}));
+    return r;
+  };
+  const remind = () => {
+    const lines = ['💸 Still owed from poker night', ''];
+    for(const {s, t: x} of unpaidDebts()) lines.push(x.from + ' → ' + x.to + ': ' + peso(x.amount) + ' (' + fmtWhen(s.date) + ')');
+    lines.push('', 'Tick it off on the site once it’s sent: ' + location.href.split('#')[0].split('?')[0] + '#settle');
+    return lines.join('\n');
+  };
+  const cp = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Copy reminder for Messenger'}); cp.addEventListener('click', () => { if(!unpaidDebts().length){ setMsg(msg, 'Nobody owes anything right now, so there’s nothing to remind.', 'ok'); return; } copyText(remind(), cp); });
+  const first = list.slice(0, 5), rest = list.slice(5);
+  refresh(true);
+  box.append(h('div', {class:'sec-head'}, h('h2', {text:'Still owed'}), head), sub, sumBox,
+    ...first.map(row),
+    rest.length ? h('details', null, h('summary', {text:'Show ' + rest.length + ' more'}), rest.map(row)) : null,
+    h('div', {class:'btns'}, cp), msg);
+  stagger(box, '.owe-sum span, .owe-row');
+}
+
+// ===== Leaderboard extras: player profile =====
+function playerStats(list, pk){
+  const games = [];
+  for(const s of [...list].sort(byDateAsc)){
+    const c = compute(s.players); const r = c.rows.find(x => key(x.name) === pk); if(!r) continue;
+    const order = [...c.rows].sort((a, b) => b.net - a.net);
+    games.push({s, c, r, net:r.net, rank:order.indexOf(r) + 1});
+  }
+  if(!games.length) return null;
+  let cum = 0, longest = 0, run = 0; const line = [];
+  for(const g of games){ cum = round(cum + g.net); line.push(cum); if(g.net > 0){ run++; longest = Math.max(longest, run); } else run = 0; }
+  let cur = 0, curSign = 0;
+  for(let i = games.length - 1; i >= 0; i--){ const sg = Math.sign(games[i].net); if(!sg || (curSign && sg !== curSign)) break; curSign = sg; cur++; }
+  const best = games.reduce((a, b) => b.net > a.net ? b : a), worst = games.reduce((a, b) => b.net < a.net ? b : a);
+  const h2h = new Map();
+  for(const g of games) for(const o of g.c.rows){
+    const ok = key(o.name); if(ok === pk) continue;
+    if(!h2h.has(ok)) h2h.set(ok, {name:o.name, n:0, up:0, down:0});
+    const e = h2h.get(ok); e.n++; if(g.net > o.net) e.up++; else if(g.net < o.net) e.down++;
+  }
+  return {name:games[games.length - 1].r.name, games, line, net:cum, wins:games.filter(g => g.net > 0).length, firsts:games.filter(g => g.rank === 1).length,
+    totalIn:sum(games.map(g => g.r.cashIn)), best, worst, longest, cur, curSign, h2h:[...h2h.values()].sort((a, b) => b.n - a.n || (b.up - b.down) - (a.up - a.down))};
+}
+function netChart(line, dates){
+  const W = 600, H = 170, px = 8, py = 14;
+  const pts = [0, ...line], lo = Math.min(0, ...pts), hi = Math.max(0, ...pts), span = hi - lo || 1;
+  const x = i => px + (pts.length < 2 ? 0 : i * (W - 2 * px) / (pts.length - 1)), y = v => py + (hi - v) * (H - 2 * py) / span;
+  const NS = 'http://www.w3.org/2000/svg', el = (n, a) => { const e = document.createElementNS(NS, n); for(const k in a) e.setAttribute(k, a[k]); return e; };
+  const svg = el('svg', {viewBox:'0 0 ' + W + ' ' + H, role:'img', 'aria-label':'Running net over ' + line.length + ' games, now ' + signed(line[line.length - 1])});
+  const d = pts.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
+  // area above zero in green, below zero in red
+  const gid = 'pfg' + Math.random().toString(36).slice(2, 7), y0 = y(0), defs = el('defs', {});
+  const cpU = el('clipPath', {id:gid + 'u'}), cpD = el('clipPath', {id:gid + 'd'});
+  cpU.append(el('rect', {x:0, y:0, width:W, height:y0})); cpD.append(el('rect', {x:0, y:y0, width:W, height:H - y0 + 20}));
+  defs.append(cpU, cpD); svg.append(defs);
+  const area = d + ' L' + x(pts.length - 1).toFixed(1) + ' ' + y0.toFixed(1) + ' L' + x(0) + ' ' + y0.toFixed(1) + ' Z';
+  svg.append(el('path', {class:'area', d:area, fill:'#167A4A', 'fill-opacity':.18, 'clip-path':'url(#' + gid + 'u)'}), el('path', {class:'area', d:area, fill:'#C8102E', 'fill-opacity':.15, 'clip-path':'url(#' + gid + 'd)'}));
+  svg.append(el('line', {x1:px, x2:W - px, y1:y(0), y2:y(0), stroke:'#B9B2A4', 'stroke-dasharray':'4 5', 'stroke-width':1.5}));
+  svg.append(el('path', {class:'ln', pathLength:1, d, fill:'none', stroke:'#1B1A1F', 'stroke-width':2.5, 'stroke-linejoin':'round', 'stroke-linecap':'round'}));
+  pts.forEach((v, i) => { if(!i) return; const c = el('circle', {cx:x(i), cy:y(v), r:i === pts.length - 1 ? 6 : 3.5, fill:line[i - 1] - (pts[i - 1]) >= 0 ? '#167A4A' : '#C8102E', stroke:'#fff', 'stroke-width':1.5, style:'--i:' + (i / (pts.length - 1)).toFixed(3)});
+    const tt = el('title', {}); tt.textContent = fmtDate(dates[i - 1]) + ': ' + signed(round(v - pts[i - 1])) + ' (running ' + signed(v) + ')'; c.append(tt); svg.append(c); });
+  return svg;
+}
+function renderPlayerCard(list, st){
+  const card = $('#playerCard'); if(!card) return;
+  card.replaceChildren(); S.boardCtx = {list, st};
+  if(!st.length){ card.hidden = true; return; }
+  const me = key(store('pokerName') || '');
+  let pk = S.boardPlayer && st.some(p => key(p.name) === S.boardPlayer) ? S.boardPlayer : st.some(p => key(p.name) === me) ? me : key(st[0].name);
+  S.boardPlayer = pk;
+  document.querySelectorAll('#boardTable tr[data-k]').forEach(r => { r.classList.toggle('sel', r.dataset.k === pk); r.setAttribute('aria-selected', String(r.dataset.k === pk)); });
+  const ps = playerStats(list, pk); if(!ps){ card.hidden = true; return; }
+  card.hidden = false;
+  card.classList.remove('pfin'); void card.offsetWidth; card.classList.add('pfin');
+  clearTimeout(card._pf); card._pf = setTimeout(() => card.classList.remove('pfin'), 2200);
+  const pick = h('div', {class:'pf-pick', role:'group', 'aria-label':'Pick a player'}, st.map(p => {
+    const b = h('button', {type:'button', text:p.name, 'aria-pressed':String(key(p.name) === pk)});
+    b.addEventListener('click', () => { S.boardPlayer = key(p.name); renderPlayerCard(list, st); });
+    return b;
+  }));
+  const tile = (k, v, s, c) => h('div', null, h('div', {class:'k', text:k}), h('div', {class:'v num ' + (c || ''), text:v}), s ? h('div', {class:'s', text:s}) : null);
+  const n = ps.games.length, rate = Math.round(ps.wins / n * 100), badges = badgesFor(ps, list), facts = factsFor(ps, list);
+  const streak = ps.cur >= 2 ? ps.cur + (ps.curSign > 0 ? ' up' : ' down') + ' in a row' : ps.cur === 1 ? (ps.curSign > 0 ? 'Won last night' : 'Lost last night') : 'Broke even last night';
+  card.append(
+    h('div', {class:'pf-head'}, h('div', null, h('div', {class:'eyebrow', text:'Player card'}), h('h2', {text:ps.name})), cu(h('div', {class:'pf-net num ' + cls(ps.net)}), ps.net, 'signed')),
+    pick,
+    badges.length ? h('ul', {class:'badges', 'aria-label':'Achievements'}, badges.map(([e, name, why, c], i) => h('li', {class:c || null, title:why, style:'--i:' + i}, h('span', {class:'e', 'aria-hidden':'true', text:e}), name, h('span', {class:'sr-only', text:'. ' + why})))) : null,
+    h('div', {class:'pf-grid'},
+      tile('Nights played', String(n), ps.firsts ? ps.firsts + ' top finish' + (ps.firsts === 1 ? '' : 'es') : 'No top finish yet'),
+      tile('Up nights', rate + '%', ps.wins + ' of ' + n),
+      tile('Average night', signed(Math.round(ps.net / n)), 'bought in ' + peso(ps.totalIn), cls(ps.net)),
+      tile('Form', streak, ps.longest > 1 ? 'Best run: ' + ps.longest + ' up nights' : null),
+      tile('Best night', signed(ps.best.net), fmtWhen(ps.best.s.date), cls(ps.best.net)),
+      tile('Worst night', signed(ps.worst.net), fmtWhen(ps.worst.s.date), cls(ps.worst.net))),
+    n >= 2 ? h('div', {class:'pf-chart'}, h('div', {class:'cap'}, h('span', {text:'Running net'}), h('span', {text:fmtWhen(ps.games[0].s.date) + ' to ' + fmtWhen(ps.games[n - 1].s.date)})), netChart(ps.line, ps.games.map(g => g.s.date))) : null,
+    ps.h2h.length ? h('h3', {text:'Head to head'}) : null,
+    ps.h2h.length ? h('p', {class:'note', style:'margin:-4px 0 4px', text:'Nights finished ahead of each player, out of nights played together.'}) : null,
+    ps.h2h.length ? h('div', {class:'h2h'}, ps.h2h.map(e => h('div', null, h('span', {text:'vs ' + e.name}), h('b', {class:e.up > e.down ? 'pos' : e.up < e.down ? 'neg' : '', text:e.up + ' of ' + e.n})))) : null,
+    facts.length ? h('h3', {text:'Fun facts'}) : null,
+    facts.length ? h('ul', {class:'facts'}, facts.map(f => h('li', null, f))) : null);
+  card.querySelectorAll('.pf-grid > div').forEach((x, i) => x.style.setProperty('--i', i));
+  const on = pick.querySelector('[aria-pressed="true"]');   // keep the chosen name in view on narrow phones
+  if(on){ const pr = pick.getBoundingClientRect(), or = on.getBoundingClientRect(); if(pr.width && (or.left < pr.left || or.right > pr.right)) pick.scrollLeft += or.left - pr.left - (pr.width - or.width) / 2; }
+  if(!$('#view-board').hidden) countUps(card);
+}
+
+// ===== Delight helpers for Schedule, Settle up and Leaderboard (motion respects Reduce motion + the phone setting) =====
+const calmUI = () => reduceMotion() || matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FMT = {peso, signed, int:v => String(Math.round(v)), pct:v => Math.round(v) + '%'};
+// a number that counts up when its tab comes into view
+function cu(el, to, fmt){ el.dataset.cu = String(to); el.dataset.fmt = fmt || 'int'; el.textContent = (FMT[fmt] || FMT.int)(to); return el; }
+function countUps(root){
+  if(!root || calmUI()) return;
+  root.querySelectorAll('[data-cu]').forEach(el => {
+    const to = +el.dataset.cu, f = FMT[el.dataset.fmt] || FMT.int; if(!isFinite(to) || !to) return;
+    const t0 = performance.now(), dur = 650 + Math.min(500, Math.log10(Math.abs(to) + 1) * 110), id = (el._cu = (el._cu || 0) + 1);
+    const step = now => { if(!el.isConnected || el._cu !== id) return; const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = k < 1 ? f(Math.round(to * e)) : f(to); if(k < 1) requestAnimationFrame(step); };
+    el.textContent = f(0); requestAnimationFrame(step);
+    setTimeout(() => { if(el._cu === id) el.textContent = f(to); }, dur + 500);   // never leave a half-counted number
+  });
+}
+function stagger(root, sel){ if(root) root.querySelectorAll(sel).forEach((el, i) => { el.classList.add('rise'); el.style.setProperty('--i', Math.min(i, 12)); }); }
+function viewIn(tab){
+  const vw = $('#view-' + tab); if(!vw || tab === 'play') return;
+  vw.classList.remove('vin'); void vw.offsetWidth; vw.classList.add('vin');
+  clearTimeout(viewIn.t); viewIn.t = setTimeout(() => vw.classList.remove('vin'), 1900);
+  countUps(vw);
+}
+// a little shower of poker chips from a button or row
+function chipBurst(src, n){
+  if(!src || calmUI()) return;
+  const r = src.getBoundingClientRect(); if(!r.width && !r.height) return;
+  const b = h('div', {class:'burst', 'aria-hidden':'true'}); b.style.left = (r.left + r.width / 2) + 'px'; b.style.top = (r.top + r.height / 2) + 'px';
+  const cols = ['#C8102E', '#1B1A1F', '#167A4A', '#D9A93A', '#2D5FA8'];
+  for(let i = 0; i < (n || 14); i++){
+    const a = Math.random() * Math.PI * 2, d = 50 + Math.random() * 90, c = h('i');
+    c.style.cssText = '--c:' + cols[i % cols.length] + ';--dx:' + (Math.cos(a) * d).toFixed(0) + 'px;--dy:' + (Math.sin(a) * d - 30).toFixed(0) + 'px;--r:' + (Math.random() * 540 - 270).toFixed(0) + 'deg;animation-delay:' + (Math.random() * 80).toFixed(0) + 'ms';
+    b.append(c);
+  }
+  document.body.append(b); setTimeout(() => b.remove(), 1300);
+  try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
+}
+function miniToast(text){
+  const old = $('.kbd-help.toast'); if(old) old.remove();
+  const t = h('div', {class:'kbd-help toast', role:'status', text}); document.body.append(t); setTimeout(() => t.remove(), 1600);
+}
+// money that moved between players (settle-up payments plus anything paid at the table)
+function moneyFlows(list){
+  const f = [];
+  for(const s of list){ const c = compute(s.players); for(const x of [...c.transfers, ...c.prepaid]) f.push({from:key(x.from), to:key(x.to), fromN:x.from, toN:x.to, amount:x.amount, s}); }
+  return f;
+}
+function badgesFor(ps, list){
+  const out = [], n = ps.games.length, pk = key(ps.name);
+  if(ps.firsts) out.push(['🏆', ps.firsts === 1 ? 'Top of the table' : 'Top of the table ×' + ps.firsts, 'Finished first on ' + ps.firsts + ' night' + (ps.firsts === 1 ? '' : 's')]);
+  if(ps.longest >= 3) out.push(['🔥', ps.longest + '-night heater', 'Won ' + ps.longest + ' nights in a row']);
+  if(list.length >= 3 && n === list.length) out.push(['🪑', 'Never missed', 'Played every night in this view']);
+  let big = 0; for(const s of list) for(const r of compute(s.players).rows) big = Math.max(big, r.net);
+  if(big > 0 && ps.best.net === big) out.push(['💰', 'Biggest night', signed(big) + ' on ' + fmtWhen(ps.best.s.date) + ', the best single night here']);
+  const low = Math.min(...ps.line); if(low <= -500 && ps.net > 0) out.push(['📈', 'Comeback', 'Was down ' + peso(-low) + ', now up ' + signed(ps.net)]);
+  if(n >= 5 && ps.wins / n >= .6) out.push(['🎯', 'Sharp', 'Up on ' + Math.round(ps.wins / n * 100) + '% of nights']);
+  const rb = new Map(); for(const s of list) for(const p of s.players){ const k = key(p.name); rb.set(k, (rb.get(k) || 0) + Math.max(0, (p.buyins || []).length - 1)); }
+  const mine = rb.get(pk) || 0; if(mine >= 3 && mine === Math.max(...rb.values())) out.push(['🔁', 'Rebuy king', mine + ' rebuys, the most here']);
+  if(n <= 2) out.push(['🐣', 'New at the table', n === 1 ? 'First night in the books' : 'Two nights in', 'cool']);
+  return out;
+}
+function factsFor(ps, list){
+  const pk = key(ps.name), me = ps.name, out = [];
+  const recv = new Map(), paid = new Map(); let recvAll = 0;
+  for(const x of moneyFlows(list)){
+    if(x.to === pk){ recvAll += x.amount; const e = recv.get(x.from) || {n:x.fromN, a:0, k:0}; e.a = round(e.a + x.amount); e.k++; recv.set(x.from, e); }
+    if(x.from === pk){ const e = paid.get(x.to) || {n:x.toN, a:0, k:0}; e.a = round(e.a + x.amount); e.k++; paid.set(x.to, e); }
+  }
+  const top = m => [...m.values()].sort((a, b) => b.a - a.a)[0];
+  const fan = top(recv), sink = top(paid);
+  if(fan && recvAll > 0) out.push([h('b', {text:'Biggest fan: '}), fan.n + ' has paid ' + me + ' ' + peso(fan.a) + (fan.k > 1 ? ' over ' + fan.k + ' nights' : '') + ', ' + Math.round(fan.a / recvAll * 100) + '% of everything ' + me + ' collected.']);
+  if(sink) out.push([h('b', {text:'Best customer of: '}), sink.n + '. ' + me + ' has sent them ' + peso(sink.a) + (sink.k > 1 ? ' across ' + sink.k + ' nights' : '') + '.']);
+  const nem = ps.h2h.filter(e => e.n >= 3 && e.down / e.n >= .6).sort((a, b) => b.down / b.n - a.down / a.n)[0];
+  if(nem) out.push([h('b', {text:'Nemesis: '}), nem.name + ' finished ahead of ' + me + ' on ' + nem.down + ' of ' + nem.n + ' nights together.']);
+  const prey = ps.h2h.filter(e => e.n >= 3 && e.up / e.n >= .7).sort((a, b) => b.up / b.n - a.up / a.n)[0];
+  if(prey) out.push([h('b', {text:'Has the number of: '}), prey.name + '. ' + me + ' finished ahead on ' + prey.up + ' of ' + prey.n + ' nights.']);
+  return out.slice(0, 3);
+}
+// a fun text recap of one saved night, ready for the group chat
+function nightRecap(s){
+  const c = compute(s.players), rows = [...c.rows].sort((a, b) => b.net - a.net);
+  const L = ['🃏 Night recap · ' + fmtDate(s.date) + (s.note ? ' · ' + s.note : ''), rows.length + ' players · ' + peso(c.totalIn) + ' in play', ''];
+  const top = rows[0], second = rows[1], low = rows[rows.length - 1];
+  if(top && top.net > 0) L.push('👑 Big winner: ' + top.name + ' ' + signed(top.net));
+  if(second && second.net > 0) L.push('🥈 Runner-up: ' + second.name + ' ' + signed(second.net));
+  if(low && low.net < 0) L.push('🎁 Most generous: ' + low.name + ' ' + signed(low.net));
+  const rb = [...c.rows].sort((a, b) => (b.buyins || []).length - (a.buyins || []).length)[0];
+  if(rb && (rb.buyins || []).length >= 3) L.push('🔁 Rebuy king: ' + rb.name + ' (' + rb.buyins.length + ' buy-ins)');
+  const even = rows.filter(r => r.net === 0); if(even.length) L.push('😐 Broke even: ' + even.map(r => r.name).join(', '));
+  // who is on a run, counting this group's games up to this night
+  const upto = S.sessions.filter(x => key(groupOf(x)) === key(groupOf(s)) && byDateAsc(x, s) <= 0);
+  const runOf = f => { let n = 0; for(let i = f.length - 1; i >= 0 && f[i] > 0; i--) n++; return n; };
+  const hot = standings(upto).filter(p => rows.some(r => key(r.name) === key(p.name))).map(p => ({p, n:runOf(p.form)})).sort((a, b) => b.n - a.n)[0];
+  if(hot && hot.n >= 2) L.push('🔥 On a heater: ' + hot.p.name + ', ' + hot.n + ' up nights in a row');
+  if(c.transfers.length){ L.push('', 'Who pays who'); for(const x of c.transfers) L.push(x.from + ' → ' + x.to + ': ' + peso(x.amount)); }
+  L.push('', 'Full leaderboard: ' + location.href.split('#')[0].split('?')[0] + '#board');
+  return L.join('\n');
+}
+function skelLines(widths, lite){ return h('div', {class:'skel-lines', role:'status', 'aria-label':'Loading'}, widths.map(w => h('span', {class:'skel' + (lite ? ' lite' : ''), style:'height:' + (w < 0 ? 34 : 16) + 'px; width:' + Math.abs(w) + '%'}))); }
+// desktop shortcuts: 1-4 switch tabs, R refreshes, arrows flip through player cards, ? shows the list
+document.addEventListener('keydown', e => {
+  if(e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+  if(e.target && e.target.closest && e.target.closest('input,textarea,select,[contenteditable],dialog')) return;
+  if(document.querySelector('dialog[open]') || !$('#view-play').hidden) return;
+  const help = $('.kbd-help:not(.toast)');
+  if(e.key === 'Escape' && help){ help.remove(); return; }
+  const tabs = {'1':'schedule', '2':'settle', '3':'board', '4':'play'};
+  if(tabs[e.key]){ e.preventDefault(); if(help) help.remove(); location.hash = '#' + tabs[e.key]; return; }
+  if(e.key === 'r' || e.key === 'R'){ e.preventDefault(); miniToast('Refreshing from the sheet…'); load().then(() => miniToast(S.loaded && $('#netBar').hidden ? 'Up to date' : 'Couldn’t reach the sheet')); return; }
+  if((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !$('#view-board').hidden && S.boardCtx && S.boardCtx.st.length){
+    const st = S.boardCtx.st, i = st.findIndex(p => key(p.name) === S.boardPlayer), j = (i + (e.key === 'ArrowRight' ? 1 : -1) + st.length) % st.length;
+    e.preventDefault(); S.boardPlayer = key(st[j].name); renderPlayerCard(S.boardCtx.list, st); return;
+  }
+  if(e.key === '?'){
+    if(help){ help.remove(); return; }
+    const row = (k, d) => [h('dt', null, h('kbd', {text:k})), h('dd', {text:d})];
+    document.body.append(h('div', {class:'kbd-help', role:'dialog', 'aria-label':'Keyboard shortcuts'}, h('h3', {text:'Shortcuts'}),
+      h('dl', null, row('1', 'Schedule'), row('2', 'Settle up'), row('3', 'Leaderboard'), row('4', 'Play'), row('R', 'Refresh from the sheet'), row('← →', 'Next player card'), row('?', 'Show or hide this'))));
+  }
+});
+// coming back to the site after a while: quietly pull fresh votes and results
+document.addEventListener('visibilitychange', () => {
+  if(document.hidden){ visibilityAway = Date.now(); return; }
+  const away = Date.now() - (visibilityAway || Date.now()); visibilityAway = 0;
+  if(away < 60000 || !S.loaded || S.test || !$('#view-play').hidden || document.querySelector('dialog[open]')) return;
+  const a = document.activeElement; if(a && a.closest && a.closest('input,textarea,select')) return;
+  load();
+});
+let visibilityAway = 0;
+
 // ===== Leaderboard =====
 const byDateAsc = (a, b) => (a.date || '0000').localeCompare(b.date || '0000') || (a.created || '').localeCompare(b.created || '');
 function seasonOf(s){ return (s.date || '').slice(0, 4); }
@@ -1772,7 +2362,7 @@ function renderBoard(){
   const counts = g => S.sessions.filter(x => g === '__all' || key(groupOf(x)) === key(g)).length;
   for(const g of [...gs, '__all']){
     const b = h('button', {type:'button', role:'tab', 'aria-selected':String(key(g) === key(grp)), text:(g === '__all' ? 'All groups' : g) + ' (' + counts(g) + ')'});
-    b.addEventListener('click', () => { store('pokerBoardGroup', g); if(g !== '__all') setGroup(g); renderBoard(); });
+    b.addEventListener('click', () => { store('pokerBoardGroup', g); if(g !== '__all') setGroup(g); renderBoard(); viewIn('board'); });
     gtabs.append(b);
   }
   const nb = h('button', {type:'button', class:'gt-new', text:'+ New group'});
@@ -1789,19 +2379,33 @@ function renderBoard(){
   const groupSessions = S.sessions.filter(s => isAll || key(groupOf(s)) === key(grp));
   const seasons = [...new Set(groupSessions.map(seasonOf).filter(Boolean))].sort().reverse();
   const prev = sel.value || 'all';
-  sel.replaceChildren(h('option', {value:'all', text:'All time'}), seasons.map(y => h('option', {value:y, text:y + ' season'})));
+  sel.replaceChildren(h('option', {value:'all', text:'All time'}), groupSessions.length > 5 ? h('option', {value:'last5', text:'Last 5 games'}) : null, groupSessions.length > 10 ? h('option', {value:'last10', text:'Last 10 games'}) : null, seasons.map(y => h('option', {value:y, text:y + ' season'})));
   sel.value = [...sel.options].some(o => o.value === prev) ? prev : 'all';
   const season = sel.value;
-  const list = groupSessions.filter(s => season === 'all' || seasonOf(s) === season);
+  const recent = /^last\d+$/.test(season) ? new Set([...groupSessions].sort(byDateAsc).slice(-season.slice(4))) : null;
+  const list = groupSessions.filter(s => season === 'all' || (recent ? recent.has(s) : seasonOf(s) === season));
   const st = standings(list);
   // Summary
-  const stats = $('#stats'); stats.replaceChildren();
-  let bigName = '—', bigAmt = 0, pot = 0;
+  const stats = $('#stats'); stats.replaceChildren(); stats.hidden = S.loaded && !list.length;
+  const sk = () => h('div', {class:'stat', 'aria-hidden':'true'}, h('span', {class:'skel', style:'height:13px; width:55%'}), h('span', {class:'skel', style:'height:30px; width:70%; margin:8px 0 6px'}), h('span', {class:'skel', style:'height:12px; width:45%'}));
+  if(!S.loaded) stats.append(sk(), sk(), sk());
+  let bigName = '', bigAmt = 0, pot = 0;
   for(const s of list){ const c = compute(s.players); pot += c.totalIn; for(const r of c.rows) if(r.net > bigAmt){ bigAmt = r.net; bigName = r.name; } }
-  stats.append(
-    h('div', {class:'stat'}, h('div', {class:'k', text:'Games'}), h('div', {class:'v num', text:String(list.length)}), h('div', {class:'s', text:st.length + ' players'})),
-    h('div', {class:'stat'}, h('div', {class:'k', text:'Total bought in'}), h('div', {class:'v num', text:peso(round(pot))}), h('div', {class:'s', text:list.length ? 'avg ' + peso(Math.round(pot / list.length)) + ' a night' : ''})),
-    h('div', {class:'stat'}, h('div', {class:'k', text:'Biggest night'}), h('div', {class:'v', text:bigAmt ? bigName : '—'}), h('div', {class:'s num', text:bigAmt ? signed(bigAmt) : ''})));
+  if(S.loaded && list.length) stats.append(
+    h('div', {class:'stat'}, h('div', {class:'k', text:'Games'}), cu(h('div', {class:'v num'}), list.length, 'int'), h('div', {class:'s', text:st.length + ' players'})),
+    h('div', {class:'stat'}, h('div', {class:'k', text:'Total bought in'}), cu(h('div', {class:'v num'}), round(pot), 'peso'), h('div', {class:'s', text:'avg ' + peso(Math.round(pot / list.length)) + ' a night'})),
+    h('div', {class:'stat'}, h('div', {class:'k', text:'Biggest night'}), h('div', {class:'v', text:bigAmt ? bigName : 'Nobody yet'}), h('div', {class:'s num', text:bigAmt ? signed(bigAmt) : 'No winning night yet'})));
+  if(S.loaded && list.length >= 3 && st.length){
+    const runOf = f => { let n = 0; for(let i = f.length - 1; i >= 0 && f[i] > 0; i--) n++; return n; };
+    const hot = st.map(p => ({p, n:runOf(p.form)})).sort((a, b) => b.n - a.n || b.p.net - a.p.net)[0];
+    const iron = [...st].sort((a, b) => b.games - a.games || b.net - a.net)[0];
+    let potS = null, potV = 0; for(const s of list){ const v = compute(s.players).totalIn; if(v > potV){ potV = v; potS = s; } }
+    stats.append(
+      h('div', {class:'stat'}, h('div', {class:'k', text:'On a heater'}), h('div', {class:'v', text:hot.n >= 2 ? hot.p.name : 'Nobody yet'}), h('div', {class:'s', text:hot.n >= 2 ? hot.n + ' up nights in a row' : 'Nobody on a streak'})),
+      h('div', {class:'stat'}, h('div', {class:'k', text:'Never misses'}), h('div', {class:'v', text:iron.name}), h('div', {class:'s', text:iron.games + ' of ' + list.length + ' nights'})),
+      h('div', {class:'stat'}, h('div', {class:'k', text:'Biggest pot'}), cu(h('div', {class:'v num'}), potV, 'peso'), h('div', {class:'s', text:potS ? fmtWhen(potS.date) : ''})));
+  }
+  stagger(stats, '.stat');
   // Top 3 as a fanned hand: 2nd, 1st, 3rd
   const pod = $('#podium'); pod.replaceChildren();
   if(st.length >= 3){
@@ -1810,23 +2414,36 @@ function renderBoard(){
       const p = st[i]; const red = suits[i] === '♥';
       const ix = c => h('div', {class:'ix' + c}, String(i + 1), h('small', {text:suits[i]}));
       pod.append(h('div', {class:'pcard' + (red ? '' : ' black') + (i === 0 ? ' gold' : '')}, ix(''), ix(' br'),
-        h('div', {class:'face'}, h('div', {class:'nm', text:p.name}), h('div', {class:'nt ' + cls(p.net), text:signed(p.net)}))));
+        h('div', {class:'face'}, h('div', {class:'nm', text:p.name}), cu(h('div', {class:'nt ' + cls(p.net)}), p.net, 'signed'))));
     }
   }
   pod.hidden = st.length < 3;
   // Table
   const t = $('#boardTable'); t.replaceChildren();
-  if(!st.length){ t.append(h('tbody', null, h('tr', null, h('td', {class:'empty', text:S.loaded ? 'No games saved yet. Settle up a game and save it to start the leaderboard.' : 'Loading…'})))); }
+  if(!st.length){
+    const none = !S.sessions.length;
+    t.append(h('tbody', null, h('tr', null, h('td', {class:'empty'}, !S.loaded ? skelLines([-100, -100, -100, -100], true) : h('div', {class:'empty-hero'},
+      h('div', {class:'suits', 'aria-hidden':'true', text:'♠♥♣♦'}),
+      h('h2', {text:none ? 'Shuffle up and deal' : 'No games here yet'}),
+      h('p', {class:'sub', text:none ? 'Play a night, then save it from Settle up. Standings, streaks and player cards build from there.' : 'Nothing saved for this group or season yet. Try All time or another group.'}),
+      none ? h('div', {class:'btns'}, h('a', {class:'btn btn-red', href:'#settle', text:'Go to Settle up'})) : null)))));
+  }
   else {
     t.append(h('thead', null, h('tr', null, h('th', {text:'#'}), h('th', {text:'Player'}), h('th', {class:'r', text:'Net'}), h('th', {class:'r', text:'Games'}), h('th', {class:'r', text:'Up nights'}), h('th', {class:'r', text:'Best night'}), h('th', {text:'Last 5'}))),
-      h('tbody', null, st.map((p, i) => h('tr', {class:i === 0 ? 'top1' : ''},
+      h('tbody', null, st.map((p, i) => h('tr', {class:i === 0 ? 'top1' : '', 'data-k':key(p.name), tabindex:'0', 'aria-label':p.name + ', ' + signed(p.net) + '. Show player card'},
         h('td', {class:'rank', text:String(i + 1)}), h('td', {class:'pname', text:p.name}),
         h('td', {class:'r ' + cls(p.net), text:signed(p.net)}), h('td', {class:'r', text:String(p.games)}),
         h('td', {class:'r', text:p.wins + ' of ' + p.games}), h('td', {class:'r ' + cls(p.best), text:signed(p.best)}),
         h('td', null, h('span', {class:'form', title:p.form.slice(-5).map(signed).join(', ')}, p.form.slice(-5).map(n => h('i', {class:n > 0 ? 'w' : n < 0 ? 'l' : ''}))))))));
   }
+  const openP = tr => { if(!tr) return; S.boardPlayer = tr.dataset.k; renderPlayerCard(list, st); const pc = $('#playerCard'); if(pc && !pc.hidden) pc.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'nearest'}); };
+  t.onclick = e => openP(e.target.closest('tr[data-k]'));
+  t.onkeydown = e => { if(e.key === 'Enter' || e.key === ' '){ const tr = e.target.closest('tr[data-k]'); if(tr){ e.preventDefault(); openP(tr); } } };
+  stagger(t, 'tbody tr[data-k]');
+  renderPlayerCard(list, st);
   // History
   const g = $('#games'); g.replaceChildren();
+  if(!S.loaded){ g.append(h('div', {class:'card'}, skelLines([40, 70])), h('div', {class:'card'}, skelLines([35, 60]))); return; }
   if(!list.length){ g.append(h('div', {class:'card empty', text:'Saved games show up here with who pays who, so you can tick off payments.'})); return; }
   for(const s of [...list].sort(byDateAsc).reverse()){
     const c = compute(s.players);
@@ -1838,7 +2455,7 @@ function renderBoard(){
       h('summary', null, h('span', {class:'t', text:fmtDate(s.date) + (s.note ? ' · ' + s.note : '')}, isAll ? h('span', {class:'gbadge', text:groupOf(s)}) : null), h('span', {class:'m', text:c.rows.length + ' players · ' + peso(c.totalIn) + ' in play · top: ' + top.name + ' ' + signed(top.net)}), badge));
     det.append(h('h3', {style:'margin-top:0', text:'Who pays who'}), transfersList(c, s.paid, async (k, val, row, cb) => {
       cb.disabled = true;
-      try{ applyState(await api({action:'markPaid', id:s.id, key:k, paid:val})); row.classList.toggle('done', val); const ns = S.sessions.find(x => x.id === s.id); const pc = c.transfers.filter(t => ns && ns.paid && ns.paid[tKey(t)]).length; badge.className = 'badge ' + (pc === c.transfers.length ? 'done' : 'open'); badge.textContent = pc === c.transfers.length ? 'All paid' : (c.transfers.length - pc) + ' unpaid'; s.paid = ns ? ns.paid : s.paid; }
+      try{ applyState(await api({action:'markPaid', id:s.id, key:k, paid:val})); row.classList.toggle('done', val); const ns = S.sessions.find(x => x.id === s.id); const pc = c.transfers.filter(t => ns && ns.paid && ns.paid[tKey(t)]).length; badge.className = 'badge ' + (pc === c.transfers.length ? 'done' : 'open'); badge.textContent = pc === c.transfers.length ? 'All paid' : (c.transfers.length - pc) + ' unpaid'; s.paid = ns ? ns.paid : s.paid; renderOwed(); if(val) chipBurst(pc === c.transfers.length ? badge : cb, pc === c.transfers.length ? 28 : 14); }
       catch(e){ cb.checked = !val; alertInline(det, e.message); }
       cb.disabled = false;
     }, s.settled));
@@ -1846,7 +2463,8 @@ function renderBoard(){
     if(c.prepaid.length) det.append(h('p', {class:'note', text:'Already settled at the table: ' + c.prepaid.map(x => x.from + ' paid ' + x.to + ' ' + peso(x.amount)).join(', ') + '.'}));
     det.append(h('h3', {text:'Results'}), resultsTable(c));
     const copy = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Copy for Messenger'}); copy.addEventListener('click', () => copyText(settleMessage(c, s.date), copy));
-    const btns = h('div', {class:'btns'}, copy);
+    const rc = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Copy night recap'}); rc.addEventListener('click', () => copyText(nightRecap(s), rc));
+    const btns = h('div', {class:'btns'}, copy, rc);
     if(S.pinOk){
       const del = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Delete game'}); let armed = false;
       del.addEventListener('click', async () => {
@@ -1859,6 +2477,7 @@ function renderBoard(){
     det.append(btns);
     g.append(det);
   }
+  stagger(g, '.game');
 }
 function alertInline(parent, text){ let m = parent.querySelector(':scope > .msg'); if(!m){ m = h('div', {class:'msg', role:'status'}); parent.append(m); } setMsg(m, text, 'err'); }
 
@@ -2160,7 +2779,7 @@ function renderLive(){
 
   // ----- No game yet -----
   if(!L){
-    const PP = S.poll || S.pastPoll, pollDate = PP && PP.slots[0] ? PP.slots[0].when.slice(0, 10) : '';
+    const PP = S.poll || (S.pastPoll && S.pastPoll.slots[0] && daysUntil(S.pastPoll.slots[0].when) >= -1 ? S.pastPoll : null), pollDate = PP && PP.slots[0] ? PP.slots[0].when.slice(0, 10) : '';
     const date = h('input', {type:'date', id:'liveDate'}); date.value = pollDate || today();
     let grp = currentGroup();
     const gsel = groupPicker('liveGroup', grp, g => { grp = g; setGroup(g); });
@@ -2372,7 +2991,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796043859';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796047500';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -2397,6 +3016,13 @@ function dealerSay(text, urgent){
     if(pick) u.voice = pick;
     if(urgent) speechSynthesis.cancel(); speechSynthesis.speak(u);
   }catch(e){}
+}
+// the dealer also calls each move ("Kyle calls 20"), skipping your own; it can be turned off on its own
+function moveSay(ev, s){
+  if(store('pokerVoiceMoves') === '0' || !ev || ev.seat === (s && s.me)) return;
+  const n = ev.name || (s && s.seats[ev.seat] ? s.seats[ev.seat].name : ''); if(!n) return;
+  const t = ev.type === 'check' ? n + ' checks' : ev.type === 'fold' ? n + ' folds' : ev.type === 'call' ? n + ' calls ' + ev.amount : ev.type === 'bet' ? n + ' bets ' + ev.amount : ev.type === 'raise' ? n + ' raises, ' + ev.amount : '';
+  if(t) dealerSay(t);
 }
 function buzz(p){ try{ if(store('pokerBuzz') !== '0' && navigator.vibrate) navigator.vibrate(p); }catch(e){} }
 // when it's your turn and you're in another tab, the tab title blinks
@@ -2678,7 +3304,10 @@ function pconnect(){
     else if(m.t === 'error'){ if(P.lockWait){ const f = P.lockWait; P.lockWait = null; f(m.error === 'Unknown action.' ? 'ok' : m.error); return; } ptoast(m.error, 'err'); P.pendingEnter = false; }
     else if(m.t === 'peek') seatPeek(m.seat, m.on);
     else if(m.t === 'emote' && /^♪/.test(m.e || '')){ const x = P.s && P.s.seats[m.seat]; setStation(m.e.slice(1), m.seat === (P.s && P.s.me) ? null : (x ? x.name : 'Someone')); }
+    else if(m.t === 'emote' && m.ghost){ if(!ghostFxOff() || (P.s && P.s.myGhost === m.ghost)){ if(m.to != null) throwAt(null, m.to, m.e); else ghostBubble(m.ghost, m.gname, m.e, true); } }
     else if(m.t === 'emote'){ if(m.to != null) throwAt(m.seat, m.to, m.e); else floatEmote(m.seat, m.e); }
+    else if(m.t === 'haunt') haunt(m);
+    else if(m.t === 'gsay'){ if(!ghostFxOff() || (P.s && P.s.myGhost === m.ghost)) ghostBubble(m.ghost, m.name, m.text); }
     else if(m.t === 'gpos'){ const g = P.s && (P.s.ghosts || []).find(x => x.id === m.id); if(g){ g.a = m.a; g.d = m.d; if(P.gl && P.gl.setGhosts) P.gl.setGhosts(P.s.ghosts, P.s.myGhost); } }
     else if(m.t === 'rtc') onRtc(m).catch(e => console.warn('call', e));
   };
@@ -2711,7 +3340,7 @@ function onTableState(s){
   const ev = s.event;
   if(s.me >= 0 && P.prev && Array.isArray(s.ghosts)){ const was = new Set((P.prev.ghosts || []).map(g => g.id)); for(const g of s.ghosts) if(!was.has(g.id)) ptoast('👻 ' + g.name + ' is watching as a ghost and can see everyone’s cards'); }
   if(P.pendingEnter && s.me >= 0){ P.pendingEnter = false; playEnter(s.seats[s.me].name); }
-  if(s.me < 0 && P.prev && P.prev.me >= 0){ P.built = false;   // left the table
+  if(s.me < 0 && P.prev && P.prev.me >= 0){ P.built = false; if(P.rebuyOpen) try{ P.rebuyOpen(); }catch(e){}   // left the table: no rebuy sheet left hanging
     const was = P.prev.seats[P.prev.me], l = was && (s.ledger || []).find(x => key(x.name) === key(was.name));
     if(was && !s.result) ptoast('You cashed out ' + peso(l && l.outs.length ? l.outs[l.outs.length - 1] : was.stack + (was.pendingRebuy || 0)) + '. It’s counted for Settle up. Sit down again any time.'); }
   renderPlay();
@@ -3055,9 +3684,11 @@ function settingsSheet(){
         (() => { const b = h('button', {type:'button', class:'set-row'}, h('span', {class:'set-ic', text:'📻'}), h('span', {class:'set-tx'}, h('b', {text:'Table radio'}), h('small', {text:(P.music ? 'Playing ' : 'Off for you. ') + STATIONS.find(x => x.k === station()).n + '. Anyone can change it for the table'})), h('span', {text:'›'})); b.addEventListener('click', () => { close(); radioSheet(); }); return b; })(),
         sw('🎵', 'Lounge music', 'Soft jazz while you play', P.music, on => setMusic(on)),
         sw('🗣', 'Dealer voice', 'Calls out the flop, turn, river, all-ins and winners', store('pokerVoice') !== '0', on => { store('pokerVoice', on ? '1' : '0'); if(on) dealerSay('Good luck, everyone.'); }),
+        sw('📣', 'Call out every move', 'The dealer says who checked, called, raised or folded', store('pokerVoiceMoves') !== '0', on => { store('pokerVoiceMoves', on ? '1' : '0'); if(on) dealerSay('Kyle calls 20'); }),
         sw('🍸', 'Room ambience', 'Murmurs, clinking glasses, chips at other tables', P.ambience, on => { P.ambience = on; store('pokerAmbience', on ? '1' : '0'); setAmbience(on); }),
         sw('📳', 'Vibrate', 'Buzz on your turn, big cards and wins', store('pokerBuzz') !== '0', on => { store('pokerBuzz', on ? '1' : '0'); if(on) buzz(40); }),
-        sw('🔊', 'Sound effects', 'Chips, cards and cheers', P.sound, on => { P.sound = on; store('pokerSound', on ? '1' : '0'); if(on) sfx('chip'); })),
+        sw('🔊', 'Sound effects', 'Chips, cards and cheers', P.sound, on => { P.sound = on; store('pokerSound', on ? '1' : '0'); if(on) sfx('chip'); }),
+        sw('👻', 'Ghost effects', 'Haunts, things ghosts throw and their chat bubbles', !ghostFxOff(), on => { store('pokerGhostFx', on ? '1' : '0'); })),
       h('div', {class:'set-group'}, h('div', {class:'set-h', text:'Display'}),
         sw('⛶', 'Table fills the screen', 'Hides the site header and tabs', !!$('.room.full'), on => { toggleFull(on); close(); }),
         sw('🙈', 'See my cards after I fold', 'Faded, only you can see them, until the next deal', store('pokerKeepFolded') !== '0', on => { store('pokerKeepFolded', on ? '1' : '0'); const b = $('#pHand'); if(b) b.dataset.k = ''; if(P.s) renderMyHand(P.s, P.showdown && Date.now() < P.showdown.until ? P.showdown : null); }),
@@ -3105,8 +3736,9 @@ function renderPlay(){
   const root = $('#playRoot'); if(!root || $('#view-play').hidden) return;
   if(!TABLE_URL){ root.replaceChildren(h('div', {class:'card'}, h('h2', {text:'Online table'}), h('p', {class:'sub', text:'The online table isn’t set up yet.'}))); P.built = false; return; }
   const s = P.s;
-  if((s && s.result) || !s || (s.me < 0 && !P.watching)) document.body.classList.remove('table-full');
-  if(s && s.result){ renderResult(root, s); P.built = false; return; }
+  const showRes = !!(s && s.result && (!s.result.saved || (P.resultSeen === s.result.id && P.resultStay !== s.result.id)));   // a saved game only stays up for the people who just watched it end
+  if(showRes || !s || (s.me < 0 && !P.watching)) document.body.classList.remove('table-full');
+  if(showRes){ renderResult(root, s); P.built = false; return; }
   if(!s || (s.me < 0 && !P.watching)){ renderLobby(root, s); P.built = false; return; }
   if(!P.built) buildRoom(root);
   updateRoom(s);
@@ -3150,26 +3782,32 @@ function renderLobby(root, s){
   const line = names.length ? (names.length + ' at the table' + (st.playing ? ', hand in play' : '') + ': ' + names.join(', ')) : 'Nobody’s at the table yet. Be the first to sit down.';
 
   // who are you
-  let name = store('pokerName') || ''; let buy = START_BUYIN;
+  let name = P.lobbyDraft != null ? P.lobbyDraft : store('pokerName') || ''; let buy = P.lobbyBuy || START_BUYIN;   // the lobby redraws on every table update: keep what they typed and picked
+  const oldIn = $('#pName'), hadFocus = !!oldIn && document.activeElement === oldIn, caret = hadFocus ? oldIn.selectionStart : null;
   const nameIn = h('input', {id:'pName', maxLength:20, placeholder:'Your name', list:'knownPlayers', autocomplete:'off'}); nameIn.value = name;
+  nameIn.addEventListener('input', () => { P.lobbyDraft = nameIn.value; });
   const regulars = standings(S.sessions).filter(p => p.games >= 2).map(p => p.name).filter(n => !names.some(x => key(x) === key(n))).slice(0, 12);
   const chipsBox = h('div', {class:'chips'});
-  for(const n of regulars){ const b = h('button', {type:'button', class:'chipbtn', text:n, 'aria-pressed':String(key(n) === key(name))}); b.addEventListener('click', () => { nameIn.value = n; chipsBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }); chipsBox.append(b); }
-  const buyBox = h('div', {class:'chips'});
+  for(const n of regulars){ const b = h('button', {type:'button', class:'chipbtn', text:n, 'aria-pressed':String(key(n) === key(name))}); b.addEventListener('click', () => { nameIn.value = n; P.lobbyDraft = n; chipsBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }); chipsBox.append(b); }
+  const buyBox = h('div', {class:'chips buyrow'});
   const buyLab = h('b', {class:'num', text:peso(buy)});
-  for(const a of [100, 200, 300, 500, 1000]){ const b = h('button', {type:'button', class:'chipbtn', text:peso(a), 'aria-pressed':String(a === buy)}); b.addEventListener('click', () => { buy = a; buyLab.textContent = peso(a); buyBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); go.textContent = 'Take a seat with ' + peso(buy); }); buyBox.append(b); }
+  const goTxt = () => { const n = canon(nameIn.value.trim()); return (n ? 'Join as ' + n : 'Take a seat') + ' with ' + peso(buy); };
+  for(const a of [100, 200, 300, 500, 1000]){ const b = h('button', {type:'button', class:'chipbtn', text:peso(a), 'aria-pressed':String(a === buy)}); b.addEventListener('click', () => { buy = a; P.lobbyBuy = a; buyLab.textContent = peso(a); buyBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); go.textContent = goTxt(); }); buyBox.append(b); }
   const go = h('button', {type:'button', class:'btn btn-red btn-lg enter-btn', text:'Take a seat with ' + peso(buy), disabled:!P.open || names.length >= 9});
+  go.textContent = goTxt(); nameIn.addEventListener('input', () => { go.textContent = goTxt(); });
+  chipsBox.addEventListener('click', () => setTimeout(() => { go.textContent = goTxt(); }, 0));
+  const oldSaved = () => { if(s && s.result && s.result.saved && !Array.isArray(s.parked)) psend({t:'dismiss'}); };   // older table server: clear a saved game first
   go.addEventListener('click', () => {
     const n = canon(nameIn.value.trim()); if(!n){ nameIn.focus(); ptoast('Enter your name first.', 'err'); return; }
     const taken = s && s.seats.find(x => x && key(x.name) === key(n));
     if(taken){
       if(taken.bot || taken.connected){ nameIn.focus(); ptoast(taken.name + ' is already at the table. If that’s you on another phone, close it there first, or pick another name.', 'err'); return; }
       confirmBox('Rejoin as ' + taken.name + '?', taken.name + ' lost connection and still has ' + peso(taken.stack + (taken.pendingRebuy || 0)) + ' at the table. If that’s you, take your seat back on this device. No new cash-in.', 'Rejoin my seat', false, 'Cancel').then(ok => {
-        if(!ok) return; store('pokerName', taken.name); P.watching = false; P.pendingEnter = true; sfx('door');
+        if(!ok) return; store('pokerName', taken.name); P.watching = false; P.pendingEnter = true; sfx('door'); oldSaved();
         if(!psend({t:'sit', name:taken.name, reclaim:true, buyin:buy, look:P.look || 0})) P.pendingEnter = false; });
       return;
     }
-    store('pokerName', n); P.watching = false; P.pendingEnter = true; sfx('door');
+    store('pokerName', n); P.watching = false; P.pendingEnter = true; sfx('door'); oldSaved();
     if(!psend({t:'sit', name:n, buyin:buy, look:P.look || 0})) P.pendingEnter = false;
   });
   const canGhost = !!(s && Array.isArray(s.ghosts));
@@ -3184,12 +3822,13 @@ function renderLobby(root, s){
   root.replaceChildren(h('div', {class:'card lobby'},
     h('div', {class:'lobby-head'}, h('div', null, h('h2', {text:'The online table'}), h('p', {class:'sub', style:'margin:0', text:'Real cards, live with your friends. Same money flow as Settle up: cash in, rebuy when you’re out, cash out when you leave.'})),
       h('span', {class:'conn ' + (P.open ? 'on' : 'off'), text:P.open ? 'Table open' : 'Connecting…'})),
-    mini, h('p', {class:'lobby-line' + (names.length ? ' live' : ''), text:line}), left,
+    mini, h('p', {class:'lobby-line' + (names.length ? ' live' : ''), text:line}), lobbyInfo(s), left, lobbyGames(s),
     h('h3', {text:'Who are you?'}), regulars.length ? chipsBox : null, h('div', {style:'max-width:320px; margin-top:8px'}, nameIn),
     h('h3', {text:'Pick your character'}), characterPicker(),
     h('h3', {text:'Cash in'}), buyBox,
     h('div', {class:'btns'}, go, watch),
     P.err ? h('div', {class:'msg err', text:P.err}) : null));
+  if(hadFocus){ nameIn.focus({preventScroll:true}); try{ nameIn.setSelectionRange(caret, caret); }catch(e){} }
 }
 
 function buildRoom(root){
@@ -3198,7 +3837,8 @@ function buildRoom(root){
   vc.querySelector('#pCam').addEventListener('click', () => toggleMedia('cam')); vc.querySelector('#pMic').addEventListener('click', () => toggleMedia('mic'));
   const sess = h('button', {type:'button', class:'rbtn', text:'📒 Session'}); sess.addEventListener('click', sessionSheet);
   const snd = h('button', {type:'button', class:'rbtn', id:'pSound', text:P.sound ? '🔊' : '🔈', 'aria-label':'Sound on or off'}); snd.addEventListener('click', () => { P.sound = !P.sound; store('pokerSound', P.sound ? '1' : '0'); snd.textContent = P.sound ? '🔊' : '🔈'; if(P.sound) sfx('chip'); });
-  const leave = h('button', {type:'button', class:'rbtn leave', id:'pLeave', text:'Cash out'}); leave.addEventListener('click', leaveTable);
+  const leave = h('button', {type:'button', class:'rbtn leave', id:'pLeave', text:'Cash out'}); leave.addEventListener('click', () => { if(P.s && P.s.me < 0){ exitWatching(); return; } leaveTable(); });
+  const tonB = h('button', {type:'button', class:'rbtn tn-btn', id:'pTonight', 'aria-label':'Tonight: standings, hands and awards', title:'Tonight: standings, hand history, ghost scores', text:'📊'}); tonB.addEventListener('click', () => tonightSheet());
   const mus = h('button', {type:'button', class:'rbtn' + (P.music ? ' on' : ''), id:'pMusic', title:'Lounge music', text:P.music ? '🎵 Music on' : '🎵 Music'}); mus.addEventListener('click', () => setMusic(!P.music));
   const dice = h('button', {type:'button', class:'rbtn', id:'pLook', text:'🎲', title:'Get a new random look', 'aria-label':'Get a new random look'}); dice.addEventListener('click', () => { if(psend({t:'look'})) ptoast('New look! Everyone sees your new character.'); });
   const botB = h('button', {type:'button', class:'rbtn', id:'pBot', text:'🤖 Add bot', title:'Add a practice bot (test tables only)'}); botB.addEventListener('click', () => psend({t:'addbot'}));
@@ -3214,7 +3854,7 @@ function buildRoom(root){
   setTimeout(uiScale, 0);   // the table takes the whole screen by default
   const board = h('div', {class:'pboard', id:'pBoard'}); for(let i = 0; i < 5; i++) board.append(h('div', {class:'slot'}));
   root.replaceChildren(h('div', {class:'room'},
-    h('div', {class:'room-top'}, h('div', {class:'rinfo', id:'pInfo'}), h('div', {class:'rbtns'}, vc, sessB, fullB, endB, gear, leave)),
+    h('div', {class:'room-top'}, h('div', {class:'rinfo', id:'pInfo'}), h('div', {class:'rbtns'}, vc, tonB, sessB, fullB, endB, gear, leave)),
     h('div', {class:'ptable-wrap fp', id:'pScene'}, h('div', {class:'p-lamp'}), h('div', {class:'center-msg', id:'pMsg'}),
       h('div', {class:'mebar', id:'pMe', hidden:true}, h('div', {class:'av'}, h('span', {class:'ini'}), h('i', {class:'ring'})), h('b', {class:'nm'}), h('span', {class:'stk num'}), h('span', {class:'tag'})),
       h('div', {class:'ptable', id:'pTable'},
@@ -3249,10 +3889,13 @@ function updateRoom(s){
   $('#pInfo').replaceChildren(
     h('b', {text:h_ ? 'Hand #' + h_.no : sd ? 'Hand #' + s.handNo + (innerWidth <= 420 ? ' done' : ' finished') : innerWidth <= 420 ? 'Next hand' : 'Between hands'}),
     h('span', {text:'Blinds ' + peso(s.blinds.sb) + ' / ' + peso(s.blinds.bb) + (s.nextBlinds ? ', next hand ' + peso(s.nextBlinds.sb) + ' / ' + peso(s.nextBlinds.bb) : '')}),
+    s.session && s.session.firstAt ? h('span', {class:'tn-clock', title:'How long this game has been going', text:'⏱ ' + dur(Date.now() - s.session.firstAt) + (s.stats && s.stats.hands ? ' · ' + s.stats.hands + (s.stats.hands === 1 ? ' hand' : ' hands') : '')}) : null,
     h('span', {class:'conn ' + (P.open ? 'on' : 'off'), text:P.open ? 'Live' : 'Reconnecting…'}),
     (s.ghosts || []).length && s.me >= 0 ? h('span', {class:'ghost-note', title:'Ghosts watching can see everyone’s cards', text:'👻 ' + (s.ghosts.length === 1 ? s.ghosts[0].name + ' sees all cards' : s.ghosts.length + ' ghosts see all cards')}) : null,
     s.finishing ? h('span', {class:'conn off', text:'Last hand'}) : '');
-  $('#pLeave').hidden = me < 0;
+  { const pe = $('#pEnd'); if(pe) pe.hidden = me < 0; }   // only players at the table can end the game
+  { const lv = $('#pLeave'); lv.hidden = false; const want = me >= 0 ? 'Cash out' : 'Exit'; if(lv.textContent !== want){ lv.textContent = want; lv.title = me >= 0 ? 'Cash out and leave the table' : 'Stop watching and go back to the lobby'; } }
+  tonightBtn(s); if(P.tonightPaint) P.tonightPaint();
   const mb = (P.meEl || $('#pMe')), mx = me >= 0 ? s.seats[me] : null; mb.hidden = !mx;
   if(mx){ mb.querySelector('.av').style.setProperty('--c', avColor(mx.name)); mb.querySelector('.ini').textContent = initials(mx.name); mb.querySelector('.nm').textContent = mx.name;
     mb.querySelector('.stk').textContent = peso(mx.stack) + (mx.pendingRebuy ? ' +' + mx.pendingRebuy : '');
@@ -3315,6 +3958,7 @@ function updateRoom(s){
   if(!h_ && lhb && lhb.showdown && boardCards.length > (P.boardShown || 0) && P.handSeen === lhb.no && !(P.runout && P.runout.no === lhb.no) && !reduceMotion()){
     let t = 250; for(let j = P.boardShown || 0; j < boardCards.length; j++) t += j < 2 ? 380 : j === 2 ? 1500 : 1700;
     P.runout = {no:lhb.no, until:Date.now() + t};
+    try{ drama(t, lhb, s); }catch(e){}
   }
   if(boardCards.length < P.boardShown) { for(const sl of slots) sl.replaceChildren(); P.boardShown = 0; }
   for(let k = P.boardShown; k < boardCards.length; k++){
@@ -3477,7 +4121,7 @@ function placeLog(){ const tk = $('#pTicker'), sc = $('#pScene'), room = sc && s
 LOG_MQ.addEventListener('change', placeLog); { let q = 0; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(placeLog, 250); }); }
 function renderActions(s){
   const bar = $('#pAct'); const me = s.me >= 0 ? s.seats[s.me] : null; const o = s.options;
-  const k = JSON.stringify([s.hand && s.hand.toAct, o, me && me.stack, me && me.sitOut, s.canDeal, !!s.nextHandAt, s.me, P.raiseOpen, s.lastHand && [s.lastHand.no, Object.keys(s.lastHand.shown || {}).length, !!s.lastHand.rabbit], s.hold, P.mucked, s.kick, s.myGhost, s.myPeekAsks, s.peekAsks, s.taya, s.treat, s.finishing]);
+  const k = JSON.stringify([s.hand && s.hand.toAct, o, me && me.stack, me && me.sitOut, s.canDeal, !!s.nextHandAt, s.me, P.raiseOpen, s.lastHand && [s.lastHand.no, Object.keys(s.lastHand.shown || {}).length, !!s.lastHand.rabbit], s.hold, P.mucked, s.kick, s.myGhost, s.myPeekAsks, s.peekAsks, s.taya, s.treat, s.finishing, s.myGhost && [s.myPred, s.predOpen, s.hand && s.hand.no, s.seats.map(x => x && x.inHand && !x.folded), s.lastPreds && s.lastPreds.no, (s.gscore || []).map(g => g.pts).join()]]);
   const asks = (s.asks || []).filter(q => q.from === s.me || q.to === s.me);
   // a request for my chips pops up so it can't be missed
   for(const q of asks) if(q.from === s.me && !(P.askSeen || (P.askSeen = new Set())).has(q.id)){ P.askSeen.add(q.id); buzz([80, 60, 80]); sfx('pop');
@@ -3524,11 +4168,12 @@ function renderActions(s){
     if(s.myGhost){
       const off = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Stop being a ghost'}); off.addEventListener('click', () => psend({t:'ghost', off:true}));
       const ask = (s.myPeekAsks || []).length ? h('div', {class:'kickbar'}, h('span', {text:'👀 Waiting for ' + s.myPeekAsks.map(i => s.seats[i] ? s.seats[i].name : '').filter(Boolean).join(', ') + ' to say yes'})) : null;
-      bar.append(ask || '', h('div', {class:'act-msg', text:'👻 You’re a ghost and can see everyone’s cards. Move with the arrows' + (matchMedia('(pointer:fine)').matches ? ' or WASD' : '') + ', 🎙 to talk.'}), h('div', {class:'btn-row'}, sit, off));
+      bar.append(ask || '', h('div', {class:'act-msg', text:'👻 You’re a ghost and see everyone’s cards. Move with the arrows' + (matchMedia('(pointer:fine)').matches ? ' or WASD' : '') + ', tap a player to throw things or haunt them.'}), ghostKit(s), h('div', {class:'btn-row'}, sit, off));
     } else if(Array.isArray(s.ghosts)){
       const gb = h('button', {type:'button', class:'btn btn-ghost', text:'👻 Be a ghost'}); gb.addEventListener('click', () => { P.gpos = P.gpos || {a:Math.PI, d:.3}; psend({t:'ghost', name:store('pokerName') || 'Ghost', look:P.look || 0}); });
-      bar.append(h('div', {class:'act-msg', text:'You’re watching.'}), h('div', {class:'btn-row'}, sit, gb));
-    } else bar.append(h('div', {class:'act-msg', text:'You’re watching.'}), sit);
+      const ex = h('button', {type:'button', class:'btn btn-ghost', text:'Exit to lobby'}); ex.addEventListener('click', exitWatching);
+      bar.append(h('div', {class:'act-msg', text:'You’re watching. Ghosts can float around, guess winners for points and haunt the table.'}), h('div', {class:'btn-row'}, sit, gb, ex));
+    } else { const ex = h('button', {type:'button', class:'btn btn-ghost', text:'Exit to lobby'}); ex.addEventListener('click', exitWatching); bar.append(h('div', {class:'act-msg', text:'You’re watching.'}), h('div', {class:'btn-row'}, sit, ex)); }
     return;
   }
   if(me.sitOut){ const b = h('button', {type:'button', class:'btn btn-red', text:'I’m back, deal me in'}); b.addEventListener('click', () => psend({t:'sitout', on:false})); bar.append(h('div', {class:'act-msg', text:'You’re sitting out.'}), b); return; }
@@ -3540,9 +4185,13 @@ function renderActions(s){
       // folding when checking is free is the classic beginner slip
       if(o.canCheck && !(await confirmBox('Fold for nothing?', 'Nobody has bet, so you can Check and see the next card for free.', 'Fold anyway', true, 'Check instead'))){ doAct({type:'check'}); return; }
       doAct({type:'fold'}); });
-    const cc = h('button', {type:'button', class:'abtn call'}, h('span', {text:o.canCheck ? 'Check' : 'Call ' + peso(o.toCall) + (o.toCall >= me.stack ? ' (all in)' : '')}), sub(o.canCheck ? 'Pass, it costs nothing' : o.toCall >= me.stack ? 'Bet everything to stay in' : 'Match the bet to stay in'));
-    cc.addEventListener('click', () => doAct({type:o.canCheck ? 'check' : 'call'}));
-    const row = h('div', {class:'arow'}, fold, cc);
+    // Check and Call each keep their own spot; the one you can't use is greyed out, so a habit tap never does the wrong thing
+    const shownAt = Date.now(), ok = () => Date.now() - shownAt > 350;
+    const ck = h('button', {type:'button', class:'abtn check', disabled:!o.canCheck}, h('span', {text:'Check'}), sub(o.canCheck ? 'Pass, it costs nothing' : 'Someone bet'));
+    ck.addEventListener('click', () => { if(o.canCheck && ok()) doAct({type:'check'}); });
+    const cc = h('button', {type:'button', class:'abtn call', disabled:!!o.canCheck}, h('span', {text:o.canCheck ? 'Call' : 'Call ' + peso(o.toCall) + (o.toCall >= me.stack ? ' (all in)' : '')}), sub(o.canCheck ? 'Nothing to call' : o.toCall >= me.stack ? 'Bet everything to stay in' : 'Match the bet'));
+    cc.addEventListener('click', () => { if(!o.canCheck && ok()) doAct({type:'call'}); });
+    const row = h('div', {class:'arow'}, fold, ck, cc);
     if(o.canRaise){
       const rb = h('button', {type:'button', class:'abtn raise'}, h('span', {text:(o.currentBet ? 'Raise' : 'Bet') + (P.raiseOpen ? ' ▾' : ' ▸')}), sub(o.currentBet ? 'Bet more than them' : 'Put chips in first')); rb.addEventListener('click', () => { P.raiseOpen = !P.raiseOpen; bar.dataset.k = ''; renderActions(s); const rp = P.raiseOpen && !$('.room.full') && bar.querySelector('.rpanel'); if(rp) requestAnimationFrame(() => { const r = bar.getBoundingClientRect(); if(r.bottom > innerHeight) scrollBy({top:Math.min(r.bottom - innerHeight + 12, Math.max(0, r.top - 8)), behavior:'smooth'}); }); });
       row.append(rb);
@@ -3680,11 +4329,11 @@ function sessionSheet(){
 }
 
 // ---------- game over: same settle-up as the live game ----------
-function renderResult(root, s){
-  const r = s.result; const players = r.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:''}));
+function renderResult(root, s, rx, closeSheet){
+  const r = rx || s.result, inSheet = !!rx; const players = r.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:''}));
   // other players coming and going re-send the state: don't rebuild (that reset the group picker and wiped errors)
   const rk = r.id + '|' + !!r.saved + '|' + (r.lock ? r.lock.by : '') + '|' + (P.saveErr || '');
-  if(P.resultKey === rk && root.querySelector('.gameover')) return; P.resultKey = rk;
+  if(!inSheet){ if(!r.saved) P.resultSeen = r.id; if(P.resultKey === rk && root.querySelector('.gameover')) return; P.resultKey = rk; }
   if(P.resultGrpFor !== r.id){ P.resultGrpFor = r.id; P.resultGrp = null; P.saveErr = ''; }
   const c = compute(players);
   let grp = P.resultGrp || 'Online';
@@ -3700,22 +4349,202 @@ function renderResult(root, s){
     if(P.saving) return; P.saving = true;
     save.disabled = true; save.textContent = 'Saving…';
     // claim the save first so two phones can't put the same game on the leaderboard twice
-    const lock = await new Promise(res => { P.lockWait = res; if(!psend({t:'savelock', by:store('pokerName') || ''})){ P.lockWait = null; res('offline'); } setTimeout(() => { if(P.lockWait === res){ P.lockWait = null; res('ok'); } }, 4000); });
+    const lock = await new Promise(res => { P.lockWait = res; if(!psend({t:'savelock', id:r.id, by:store('pokerName') || ''})){ P.lockWait = null; res('offline'); } setTimeout(() => { if(P.lockWait === res){ P.lockWait = null; res('ok'); } }, 4000); });
     P.saveErr = '';
     if(lock !== 'ok'){ P.saving = false; if(lock !== 'offline'){ P.saveErr = lock; setMsg(smsg, lock, 'err'); } save.disabled = !!(P.s && P.s.result && P.s.result.saved); save.textContent = 'Save to leaderboard'; return; }
-    try{ setGroup(grp); store('pokerBoardGroup', grp); applyState(await api({action:'saveSession', session:{date:r.date || today(), note:'Online table', group:grp, players}})); P.saving = false; psend({t:'saved', by:store('pokerName') || ''}); renderAll(); location.hash = '#board'; }
-    catch(e){ P.saving = false; P.saveErr = e.message + ' Nothing was saved, try again.'; psend({t:'savelock', release:true}); setMsg(smsg, P.saveErr, 'err'); save.disabled = false; save.textContent = "Save to leaderboard"; }
+    try{ setGroup(grp); store('pokerBoardGroup', grp); applyState(await api({action:'saveSession', session:{date:r.date || today(), note:'Online table', group:grp, players}})); P.saving = false; psend({t:'saved', id:r.id, by:store('pokerName') || ''}); P.resultStay = r.id; if(closeSheet) closeSheet(); renderAll(); location.hash = '#board'; }
+    catch(e){ P.saving = false; P.saveErr = e.message + ' Nothing was saved, try again.'; psend({t:'savelock', id:r.id, release:true}); setMsg(smsg, P.saveErr, 'err'); save.disabled = false; save.textContent = "Save to leaderboard"; }
   });
   const copy = h('button', {type:'button', class:'btn btn-ghost', text:'Copy for Messenger'}); copy.addEventListener('click', () => copyText(settleMessage(c, r.date), copy));
-  const again = h('button', {type:'button', class:'btn btn-ghost', text:'Start a new game'}); again.addEventListener('click', async () => { if(r.saved || await confirmBox('Start a new game without saving?', 'This game’s results won’t go to the leaderboard.', 'Start new game', true, 'Go back')) psend({t:'dismiss'}); });
+  const canPark = Array.isArray(s.parked);   // newer table server: an unsaved game can wait in the lobby
+  const again = h('button', {type:'button', class:'btn btn-ghost', text:r.saved ? 'Back to the table' : inSheet ? 'Discard this game' : 'Start fresh without saving'});
+  again.addEventListener('click', async () => {
+    if(r.saved){ P.resultStay = r.id; if(closeSheet) closeSheet(); psend({t:'dismiss', id:r.id}); renderPlay(); return; }
+    if(await confirmBox(inSheet ? 'Discard this game?' : 'Start fresh without saving?', 'This game’s results won’t go to the leaderboard, and who pays who is gone for good.' + (canPark && !inSheet ? ' Tip: “Keep it for later” opens the table and keeps the results.' : ''), inSheet ? 'Discard it' : 'Start fresh', true, 'Go back')){ if(closeSheet) closeSheet(); psend(inSheet ? {t:'dismiss', id:r.id} : {t:'dismiss'}); } });
+  const park = canPark && !inSheet && !r.saved ? h('button', {type:'button', class:'btn btn-ghost', text:'Keep it for later'}) : null;
+  if(park) park.addEventListener('click', () => { if(psend({t:'park'})) ptoast('Kept. Anyone can save it later from the lobby.'); });
   root.replaceChildren(h('div', {class:'card settle-box gameover'},
     h('div', {class:'eyebrow', text:'Game over'}), h('h2', {text:'Settle up'}),
     Math.abs(c.diff) < 0.005 ? h('div', {class:'check ok', text:'✓ Balanced: ' + peso(c.totalIn) + ' in, ' + peso(c.totalIn) + ' out'}) : null,
     h('h3', {text:'Who pays who'}), transfersList(c),
     h('details', {class:'more results', open:true}, h('summary', {text:'Full results'}), resultsTable(c)),
     r.saved ? h('div', {class:'check ok', style:'margin-top:14px', text:'✓ Saved to the leaderboard' + (r.savedBy ? ' by ' + r.savedBy : '')}) : h('div', {style:'margin-top:14px; max-width:280px'}, h('label', {for:'playGroup', text:'Group'}), gsel),
-    h('div', {class:'btns'}, copy, r.saved ? null : save, again), smsg));
-  if(!P.confettiFor || P.confettiFor !== r.id){ P.confettiFor = r.id; confetti(); }
+    h('div', {class:'btns'}, copy, r.saved ? null : save, park, again), smsg,
+    !r.saved ? h('p', {class:'note go-help', text:'Save puts it on the leaderboard. ' + (park ? 'Keep it for later opens the table for a new game, and anyone can still save this one from the lobby.' : '')}) : null,
+    recapBlock(r, c)));
+  if(!inSheet && (!P.confettiFor || P.confettiFor !== r.id)){ P.confettiFor = r.id; confetti(); }
+}
+// ---------- tonight: timer, live standings, hand history, awards ----------
+const dur = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m < 60 ? m + 'm' : Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; };
+const ghostFxOff = () => store('pokerGhostFx') === '0';
+function exitWatching(){ const s = P.s; if(s && s.myGhost) psend({t:'ghost', off:true}); P.watching = false; GHELD.clear(); renderPlay(); }
+function sparkSvg(vals, w = 84, ht = 22){
+  const v = [0].concat((vals || []).filter(x => isFinite(x))); if(v.length < 3) return null;
+  const lo = Math.min(0, ...v), hi = Math.max(0, ...v), rg = hi - lo || 1, X = i => (i / (v.length - 1) * (w - 4) + 2).toFixed(1), Y = y => (ht - 2 - (y - lo) / rg * (ht - 4)).toFixed(1);
+  const last = v[v.length - 1], col = last > 0 ? '#2FA866' : last < 0 ? '#E0554F' : '#999';
+  const el = h('span', {class:'spark', 'aria-hidden':'true'});
+  el.innerHTML = '<svg width="' + w + '" height="' + ht + '" viewBox="0 0 ' + w + ' ' + ht + '"><line x1="2" x2="' + (w - 2) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="currentColor" stroke-opacity=".25" stroke-dasharray="2 3"/><polyline fill="none" stroke="' + col + '" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="' + v.map((y, i) => X(i) + ',' + Y(y)).join(' ') + '"/><circle r="2.6" fill="' + col + '" cx="' + X(v.length - 1) + '" cy="' + Y(last) + '"/></svg>';
+  return el;
+}
+// who's up and down right now: same money math as the 📒 sheet
+function liveStandings(s){
+  const st = (s.stats && s.stats.players) || [];
+  return (s.ledger || []).map(l => { const seat = s.seats.find(x => x && key(x.name) === key(l.name)), chips = seat ? seat.stack + seat.pendingRebuy : 0;
+    const x = st.find(y => key(y.name) === key(l.name)) || {};
+    return {name:l.name, net:chips + sum(l.outs) - sum(l.ins) + sum(l.gave || []) - sum(l.got || []), seated:!!seat, played:x.played || 0, won:x.won || 0, trail:x.trail || [], busts:x.busts || 0}; }).sort((a, b) => b.net - a.net);
+}
+function cardsRow(cs, cl){ return h('span', {class:'tn-cards'}, (cs || []).map(c => cardEl(c, 'sm ' + (cl || '')))); }
+function handLine(x){ const w = (x.winners || []); return w.map(z => z.name + ' won ' + peso(z.amount) + (z.hand ? ' with ' + z.hand.toLowerCase() : '')).join(', ') || 'Split'; }
+function tonightBtn(s){   // the 📊 button shows how you're doing tonight at a glance
+  const tb = $('#pTonight'); if(!tb) return; const me = s.me, mx0 = me >= 0 ? s.seats[me] : null, l0 = mx0 && (s.ledger || []).find(x => key(x.name) === key(mx0.name)), n0 = l0 ? mx0.stack + mx0.pendingRebuy + sum(l0.outs) - sum(l0.ins) + sum(l0.gave || []) - sum(l0.got || []) : null;
+  const want = '📊' + (n0 != null && n0 !== 0 ? ' ' + signed(n0) : ''); if(tb.textContent !== want){ tb.textContent = want; tb.className = 'rbtn tn-btn ' + (n0 > 0 ? 'up' : n0 < 0 ? 'down' : ''); }
+}
+function tonightSheet(tab){
+  openSheet((d, close) => {
+    let cur = tab || 'table', lastK = '';
+    const paint = force => {
+      const s = P.s; if(!s || (!force && !d.isConnected)){ if(!d.isConnected) P.tonightPaint = null; return; }
+      const k = JSON.stringify([cur, s.stats && s.stats.hands, (s.history || []).map(x => x.no + ':' + (x.votes || []).length + Object.keys(x.shown || {}).length), s.ledger, s.gscore, s.lastPreds && s.lastPreds.no, s.seats.map(x => x && x.stack)]);
+      if(!force && k === lastK) return; lastK = k;
+      const me = s.me >= 0 && s.seats[s.me] ? s.seats[s.me].name : (s.myGhost && (s.ghosts || []).find(g => g.id === s.myGhost) || {}).name;
+      const tabs = h('div', {class:'seg tn-tabs'}, [['table', '📈 Standings'], ['hands', '🃏 Hands'], ['ghosts', '👻 Ghosts']].map(([v, l]) => { const b = h('button', {type:'button', class:'seg-b', text:l, 'aria-pressed':String(cur === v)}); b.addEventListener('click', () => { cur = v; paint(true); }); return b; }));
+      let body;
+      if(cur === 'table'){
+        const rows = liveStandings(s), S = s.stats || {};
+        body = h('div', null, rows.length ? h('div', {class:'tn-list'}, rows.map((r, i) => h('div', {class:'tn-row' + (me && key(me) === key(r.name) ? ' me' : '')},
+            h('b', {class:'tn-rk', text:i === 0 && r.net > 0 ? '👑' : String(i + 1)}), h('span', {class:'tn-nm'}, h('b', {text:r.name}), h('small', {text:(r.played ? r.won + ' of ' + r.played + ' hands won' : 'no hands yet') + (r.seated ? '' : ', left')})),
+            sparkSvg(r.trail), h('b', {class:'tn-net num ' + cls(r.net), text:signed(r.net)})))) : h('p', {class:'sub', text:'Nobody has cashed in yet.'}),
+          S.biggestPot || S.bestHand ? h('div', {class:'tn-hi'},
+            S.biggestPot ? h('div', {class:'tn-card'}, h('span', {class:'tn-ic', text:'💰'}), h('div', null, h('small', {text:'Biggest pot so far'}), h('b', {text:S.biggestPot.name + ' took ' + peso(S.biggestPot.amount)}), h('small', {text:'Hand #' + S.biggestPot.no + (S.biggestPot.hand ? ', ' + S.biggestPot.hand.toLowerCase() : ', no showdown')}))) : null,
+            S.bestHand ? h('div', {class:'tn-card'}, h('span', {class:'tn-ic', text:'🃏'}), h('div', null, h('small', {text:'Best hand so far'}), h('b', {text:S.bestHand.name + ': ' + S.bestHand.hand}), cardsRow(S.bestHand.cards))) : null) : null);
+      } else if(cur === 'hands'){
+        const hs = (s.history || []).slice().reverse();
+        body = hs.length ? h('div', {class:'tn-hands'}, h('p', {class:'note', text:'Tap 🔥 on the best hands. The most votes wins “Hand of the night” in the recap.'}), hs.map(x => {
+          const voted = me && (x.votes || []).includes(me), fire = h('button', {type:'button', class:'tn-fire' + (voted ? ' on' : ''), 'aria-pressed':String(!!voted), title:'Vote for hand of the night', text:'🔥 ' + (x.votes || []).length, disabled:!me});
+          fire.addEventListener('click', () => { fire.disabled = true; psend({t:'votehand', no:x.no}); });
+          const shown = Object.entries(x.shown || {});
+          return h('div', {class:'tn-hand'}, h('div', {class:'tn-hh'}, h('b', {text:'#' + x.no}), h('span', {text:handLine(x)}), fire),
+            h('div', {class:'tn-hb'}, x.board.length ? cardsRow(x.board) : h('small', {class:'sub', text:'Everyone folded before the flop'}), h('small', {class:'tn-pot num', text:'Pot ' + peso(x.pot)})),
+            shown.length ? h('div', {class:'tn-shown'}, shown.map(([n, cs]) => h('span', {class:'tn-sh'}, h('small', {text:n}), cardsRow(cs)))) : null);
+        })) : h('p', {class:'sub', text:'No hands yet tonight. They show up here as you play.'});
+      } else {
+        const gs = s.gscore || [], lp = s.lastPreds;
+        body = h('div', null, h('p', {class:'note', text:'Ghosts guess who wins each hand before the river: 3 points before the flop, 2 on the flop, 1 on the turn. Just for fun, no money.'}),
+          gs.length ? h('div', {class:'tn-list'}, gs.map((g, i) => h('div', {class:'tn-row' + (g.id === s.myGhost ? ' me' : '')}, h('b', {class:'tn-rk', text:i === 0 && g.pts ? '🔮' : String(i + 1)}), h('span', {class:'tn-nm'}, h('b', {text:g.name}), h('small', {text:g.hits + ' of ' + g.picks + ' right'})), h('b', {class:'tn-net num', text:g.pts + ' pts'})))) : h('p', {class:'sub', text:'No ghost has made a guess yet. Watch as a ghost to play.'}),
+          lp && lp.picks.length ? h('div', {class:'tn-card', style:'margin-top:10px'}, h('span', {class:'tn-ic', text:'🔮'}), h('div', null, h('small', {text:'Hand #' + lp.no + ' guesses'}), h('span', {text:lp.picks.map(p => p.name + ' picked ' + p.pick + (p.hit ? ' ✅ +' + p.pts : ' ❌')).join(', ')}))) : null);
+      }
+      const S = s.stats || {};
+      d.replaceChildren(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Tonight'}), h('p', {class:'sub', style:'margin:0', text:[s.session && s.session.firstAt ? '⏱ ' + dur(Date.now() - s.session.firstAt) : null, (S.hands || 0) + ' hands', 'blinds ' + peso(s.blinds.sb) + ' / ' + peso(s.blinds.bb)].filter(Boolean).join(' · ')})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), tabs, body);
+    };
+    P.tonightPaint = () => paint(); paint(true);
+  });
+}
+// ---------- end of the night: awards and how the night went ----------
+function awardsOf(r){
+  const S = r.stats; if(!S || !S.players) return [];
+  const ps = S.players.filter(x => x.played), A = [], best = (f, min = 1) => { let b = null; for(const x of ps){ const v = f(x); if(v >= min && (!b || v > b.v)) b = {x, v}; } return b; };
+  const mvp = best(x => x.net); if(mvp) A.push(['👑', 'MVP', mvp.x.name, 'Up ' + peso(mvp.v) + ' on the night']);
+  const mw = best(x => x.won); if(mw) A.push(['🎯', 'Most hands won', mw.x.name, mw.v + ' of ' + mw.x.played + ' hands']);
+  if(S.biggestPot) A.push(['💰', 'Biggest pot', S.biggestPot.name, peso(S.biggestPot.amount) + ' in hand #' + S.biggestPot.no]);
+  if(S.bestHand) A.push(['🃏', 'Best hand', S.bestHand.name, S.bestHand.hand, S.bestHand.cards]);
+  const cb = best(x => x.low < 0 ? x.net - x.low : 0); if(cb && cb.v >= 50 && -cb.x.low >= 50) A.push(['🚀', 'Comeback kid', cb.x.name, 'Was down ' + peso(-cb.x.low) + ', finished ' + signed(cb.x.net)]);
+  const ai = best(x => x.allinWins); if(ai) A.push(['🎲', 'All-in hero', ai.x.name, ai.v + ' all-in' + (ai.v > 1 ? 's' : '') + ' won']);
+  const bu = best(x => x.busts); if(bu) A.push(['💸', 'Most generous', bu.x.name, 'Ran out of chips ' + (bu.v === 1 ? 'once' : bu.v + ' times')]);
+  const rb = best(x => x.rebuys || 0); if(rb && (!bu || rb.x.name !== bu.x.name)) A.push(['🔁', 'Rebuy royalty', rb.x.name, rb.v + ' rebuy' + (rb.v > 1 ? 's' : '')]);
+  const tour = best(x => x.played >= 8 && x.won === 0 ? x.played : 0); if(tour) A.push(['🧳', 'Tourist', tour.x.name, 'Played ' + tour.v + ' hands, won none']);
+  if(r.ghosts && r.ghosts[0] && r.ghosts[0].pts) A.push(['🔮', 'Ghost oracle', r.ghosts[0].name, r.ghosts[0].pts + ' pts, ' + r.ghosts[0].hits + ' of ' + r.ghosts[0].picks + ' right']);
+  return A;
+}
+function recapBlock(r){
+  const A = awardsOf(r), S = r.stats; if(!A.length && !(S && S.handOfNight)) return null;
+  const hn = S && S.handOfNight, ps = S && S.players ? S.players.filter(x => (x.trail || []).length > 2).sort((a, b) => b.net - a.net) : [];
+  return h('div', {class:'recap'}, h('h3', {text:'Tonight’s awards' + (r.hands ? ' · ' + r.hands + ' hands' : '') + (r.started && r.at ? ' · ' + dur(r.at - r.started) : '')}),
+    h('div', {class:'aw-grid'}, A.map(([ic, t, n, x, cs], k) => h('div', {class:'aw', style:'animation-delay:' + (k * 70) + 'ms'}, h('span', {class:'aw-ic', text:ic}), h('small', {text:t}), h('b', {text:n}), h('span', {class:'aw-x', text:x}), cs ? cardsRow(cs) : null))),
+    hn ? h('div', {class:'tn-card aw-hot'}, h('span', {class:'tn-ic', text:'🔥'}), h('div', null, h('small', {text:'Hand of the night (' + hn.votes + ' vote' + (hn.votes > 1 ? 's' : '') + ')'}), h('b', {text:'#' + hn.no + ': ' + handLine(hn)}), hn.board && hn.board.length ? cardsRow(hn.board) : null)) : null,
+    ps.length ? h('details', {class:'more'}, h('summary', {text:'How the night went'}), h('div', {class:'tn-list'}, ps.map(x => h('div', {class:'tn-row'}, h('span', {class:'tn-nm'}, h('b', {text:x.name}), h('small', {text:x.won + ' of ' + x.played + ' hands won'})), sparkSvg(x.trail, 110, 26), h('b', {class:'tn-net num ' + cls(x.net), text:signed(x.net)}))))) : null,
+    r.ghosts && r.ghosts.length ? h('p', {class:'note', text:'👻 Ghost scores: ' + r.ghosts.map(g => g.name + ' ' + g.pts).join(', ')}) : null);
+}
+function recapSheet(r){
+  openSheet((d, close) => { const c = compute(r.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:''})));
+    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Last game' + (r.date ? ' · ' + r.date : '')}), h('p', {class:'sub', style:'margin:0', text:r.saved ? 'Saved to the leaderboard' + (r.savedBy ? ' by ' + r.savedBy : '') + '.' : 'Not saved yet.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
+      recapBlock(r) || h('p', {class:'sub', text:'No awards for this one (too few hands, or it was played before the table kept awards).'}), h('h3', {text:'Who paid who'}), transfersList(c)); });
+}
+// ---------- lobby: what's happening and what to do next ----------
+function lobbyInfo(s){
+  const st = s ? null : P.status, seated = s ? s.seats.filter(Boolean) : [];
+  if(!(s ? seated.length : st && st.players && st.players.length)) return null;
+  const bl = s ? s.blinds : st.blinds, first = s ? s.session && s.session.firstAt : st.firstAt, hands = s ? s.stats && s.stats.hands : st.hands;
+  const lead = seated.slice().sort((a, b) => b.stack - a.stack)[0];
+  return h('div', {class:'lobby-pills'}, bl ? h('span', {text:'🃏 Blinds ' + peso(bl.sb) + ' / ' + peso(bl.bb)}) : null, first ? h('span', {text:'⏱ ' + dur(Date.now() - first)}) : null, hands ? h('span', {text:'#️⃣ ' + hands + ' hands'}) : null,
+    lead && lead.stack ? h('span', {text:'👑 ' + lead.name + ' ' + peso(lead.stack)}) : null);
+}
+function lobbyGames(s){
+  if(!s) return null; const out = [];
+  for(const r of (s.parked || []).slice().reverse()){
+    const c = compute(r.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:''})));
+    const rv = h('button', {type:'button', class:'btn btn-red btn-sm', text:'Review and save'}), ds = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Discard'});
+    rv.addEventListener('click', () => openSheet((d, close) => { const box = h('div'); d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Unsaved game' + (r.date ? ' · ' + r.date : '')})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), box); renderResult(box, P.s || s, r, close); }));
+    ds.addEventListener('click', async () => { if(await confirmBox('Discard the ' + (r.date || 'unsaved') + ' game?', 'It won’t go to the leaderboard and who pays who is gone for good.', 'Discard it', true, 'Keep it')) psend({t:'dismiss', id:r.id}); });
+    out.push(h('div', {class:'lobby-game warn'}, h('span', {class:'lg-ic', text:'📦'}), h('div', {class:'lg-tx'}, h('b', {text:'Unsaved game' + (r.date ? ' from ' + r.date : '')}), h('small', {text:c.rows.slice().sort((a, b) => b.net - a.net).map(x => x.name + ' ' + signed(x.net)).join(', ')})), h('div', {class:'lg-b'}, rv, ds)));
+  }
+  const prev = s.result && s.result.saved ? s.result : s.prevResult;
+  if(prev && prev.players && prev.players.length){
+    const c = compute(prev.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:''}))), top = c.rows.slice().sort((a, b) => b.net - a.net)[0];
+    const b = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'See the recap'}); b.addEventListener('click', () => recapSheet(prev));
+    out.push(h('div', {class:'lobby-game'}, h('span', {class:'lg-ic', text:'🏆'}), h('div', {class:'lg-tx'}, h('b', {text:'Last game' + (prev.date ? ' (' + prev.date + ')' : '') + (top && top.net > 0 ? ': ' + top.name + ' won ' + peso(top.net) : '')}), h('small', {text:'Saved' + (prev.savedBy ? ' by ' + prev.savedBy : '') + '. Sit down to start a new game.'})), h('div', {class:'lg-b'}, b)));
+  }
+  return out.length ? h('div', {class:'lobby-games'}, out) : null;
+}
+// ---------- ghosts: guess the winner, react, haunt, chat ----------
+function ghostKit(s){
+  const box = h('div', {class:'gkit'}), h_ = s.hand, mine = (s.gscore || []).find(g => g.id === s.myGhost), rank = mine ? (s.gscore || []).indexOf(mine) + 1 : 0;
+  let pred;
+  if(h_ && s.myPred != null){ const x = s.seats[s.myPred]; pred = h('div', {class:'gk-row'}, h('span', {text:'🔮 You picked ' + (x ? x.name : '?') + ' this hand.'})); }
+  else if(h_ && s.predOpen && Array.isArray(s.ghosts)){ const pts = {preflop:3, flop:2, turn:1}[h_.street] || 1;
+    pred = h('div', {class:'gk-row'}, h('span', {text:'🔮 Who wins? +' + pts}), s.seats.map((x, i) => x && x.inHand && !x.folded ? (() => { const b = h('button', {type:'button', class:'chipbtn', text:x.name}); b.addEventListener('click', () => { b.disabled = true; psend({t:'predict', seat:i}); sfx('pop'); }); return b; })() : null)); }
+  else { const lp = s.lastPreds && s.lastPreds.picks.find(p => mine && p.name === mine.name);
+    pred = h('div', {class:'gk-row'}, h('span', {text:lp ? (lp.hit ? '✅ Called it! +' + lp.pts : '❌ Not this time') + '. ' : '🔮 Guess the winner when the next hand starts. '}), mine ? h('small', {text:'You: ' + mine.pts + ' pts, #' + rank}) : null); }
+  const emos = h('div', {class:'gk-row'}, ['👻', '😂', '🔥', '😱', '🍿', '👏'].map(e => { const b = h('button', {type:'button', class:'emo', text:e, 'aria-label':'React ' + e}); b.addEventListener('click', () => psend({t:'emote', e})); return b; }),
+    (() => { const b = h('button', {type:'button', class:'chipbtn', text:'💡 Flicker'}); b.title = 'Make the lights flicker'; b.addEventListener('click', () => psend({t:'haunt', kind:'flicker'})); return b; })(),
+    (() => { const b = h('button', {type:'button', class:'chipbtn', text:'💬 Say'}); b.addEventListener('click', ghostSaySheet); return b; })(),
+    (() => { const b = h('button', {type:'button', class:'chipbtn', text:'📊'}); b.title = 'Ghost scores'; b.addEventListener('click', () => tonightSheet('ghosts')); return b; })());
+  box.append(pred, emos); return box;
+}
+function ghostSaySheet(){
+  openSheet((d, close) => {
+    const inp = h('input', {maxLength:60, placeholder:'Say something to the table', autocomplete:'off'});
+    const send = txt => { txt = String(txt || '').trim(); if(!txt) return; psend({t:'gsay', text:txt}); close(); };
+    const go = h('button', {type:'button', class:'btn btn-red', text:'Say it'}); go.addEventListener('click', () => send(inp.value)); inp.addEventListener('keydown', e => { if(e.key === 'Enter') send(inp.value); });
+    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'💬 Ghost chat'}), h('p', {class:'sub', style:'margin:0', text:'Shows in a bubble over your ghost for a few seconds.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
+      h('div', {class:'chips'}, ['Nice hand!', 'Fold!', 'Call it!', 'All in!', 'Boooo', 'I knew it', 'Bluffing 👀', 'GG'].map(q => h('button', {type:'button', class:'chipbtn', text:q, onclick:() => send(q)}))),
+      h('div', {style:'display:flex; gap:8px; margin-top:12px'}, inp, go));
+    setTimeout(() => inp.focus(), 60);
+  });
+}
+function ghostBubble(id, name, text, big){
+  const sc = $('#pScene'); if(!sc) return;
+  const R0 = sc.getBoundingClientRect(), xy = P.gl && P.gl.ghostXY ? P.gl.ghostXY(id) : null;
+  const n = sc.querySelectorAll('.gbub.top').length, el = h('div', {class:'gbub' + (big ? ' big' : '') + (xy ? '' : ' top')}, big ? null : h('small', {text:'👻 ' + (name || 'Ghost')}), h('span', {text:text}));
+  if(xy){ const cr = P.gl.canvas.getBoundingClientRect(); el.style.left = (xy[0] + cr.left - R0.left) + 'px'; el.style.top = (xy[1] + cr.top - R0.top) + 'px'; }
+  else el.style.top = (54 + n * 40) + 'px';
+  if(!xy && big) el.prepend(h('small', {text:'👻 ' + (name || 'Ghost') + ' '}));
+  sc.append(el); setTimeout(() => el.remove(), big ? 2400 : 4200);
+}
+function spook(kind){
+  if(!P.sound) return;
+  try{ const A = audioBus(), t = A.ctx.currentTime, fx = A.fx; if(A.ctx.state === 'suspended') A.ctx.resume();
+    if(kind === 'boo'){ aTone(fx, 220, t, .9, {type:'sine', vol:.16, attack:.12, glide:110}); aTone(fx, 233, t + .05, .9, {type:'triangle', vol:.07, attack:.15, glide:116}); aNoise(fx, t, .8, {f:600, q:.7, vol:.08, attack:.2, sweep:300}); }
+    else if(kind === 'flicker'){ for(let i = 0; i < 5; i++) aNoise(fx, t + i * .13 + Math.random() * .05, .05, {f:6000, q:3, vol:.1}); aTone(fx, 120, t, 1.2, {type:'sawtooth', vol:.015, attack:.05}); }
+    else { for(let i = 0; i < 7; i++) aNoise(fx, t + i * .06, .03, {f:3800 + Math.random() * 1500, q:6, vol:.2}); }
+  }catch(e){}
+}
+function haunt(m){
+  const mine = P.s && P.s.myGhost === m.ghost; if(ghostFxOff() && !mine) return;
+  const sc = $('#pScene'); if(!sc) return; const who = m.name || 'A ghost', s = P.s, x = s && m.seat != null ? s.seats[m.seat] : null;
+  if(m.kind === 'flicker'){ const v = h('div', {class:'haunt-v'}); sc.append(v); setTimeout(() => v.remove(), 1900); spook('flicker'); ghostBubble(m.ghost, who, '💡 flickers the lights'); }
+  else if(m.kind === 'rattle'){ const el = s && m.seat === s.me ? (P.meEl || $('#pMe')) : P.seatEls && P.seatEls[m.seat]; if(el){ el.classList.remove('rattle'); void el.offsetWidth; el.classList.add('rattle'); setTimeout(() => el.classList.remove('rattle'), 1300); }
+    spook('rattle'); if(s && m.seat === s.me) buzz([20, 30, 20, 30, 20]); ghostBubble(m.ghost, who, '🫨 rattles ' + (x ? (m.seat === s.me ? 'your' : x.name + '’s') : 'the') + ' chips'); }
+  else { const b = h('div', {class:'boo', text:'👻'}); sc.append(b); setTimeout(() => b.remove(), 1700); spook('boo'); if(s && m.seat === s.me) buzz([60, 40, 90]); ghostBubble(m.ghost, who, 'BOO' + (x ? ', ' + x.name : '') + '!'); }
 }
 function extraGroup(g){ let extra = []; try{ extra = JSON.parse(store('pokerGroups') || '[]'); }catch(e){} if(!extra.some(x => key(x) === key(g))){ extra.push(g); store('pokerGroups', JSON.stringify(extra)); } }
 
@@ -3742,7 +4571,7 @@ function paintActs(s){
     else if(h_ && P.acts[i]){ t = P.acts[i].text; c = P.acts[i].cls; }
     const want = t ? 'bubble show stay ' + c : 'bubble'; if(b.textContent !== (t || '') || b.className !== want){ b.textContent = t || ''; b.className = want; } }
 }
-function bubble(seat, text, cls){ setAct(seat, text === 'ALL IN!' ? 'All in' : text, cls); const el = P.seatEls && P.seatEls[seat]; if(!el) return; const b = el.querySelector('.bubble'); b.textContent = text; b.className = 'bubble show pop ' + (cls || ''); clearTimeout(b._t); b._t = setTimeout(() => { b._t = null; if(P.s) paintActs(P.s); }, 1400); }
+function bubble(seat, text, cls){ setAct(seat, text === 'ALL IN!' ? 'All in' : text, cls); const el = P.seatEls && P.seatEls[seat]; if(!el) return; const b = el.querySelector('.bubble'); b.textContent = text; b.className = 'bubble show pop ' + (cls || ''); clearTimeout(b._t); b._t = setTimeout(() => { b._t = null; if(P.s) paintActs(P.s); }, 2600); }
 const THROWS = [['🍅', 'Tomato'], ['🌹', 'Rose'], ['🍺', 'Beer'], ['💋', 'Kiss'], ['🧻', 'Tissue'], ['🎉', 'Party'], ['🐟', 'Fish'], ['👑', 'Crown']];
 function shuffleDeck(ms){
   const sc = $('#pScene'), bd = $('#pBoard'); if(!sc || !bd || !ms) return;
@@ -3784,7 +4613,11 @@ function throwSheet(i){
   if(s.me < 0){ if(!s.myGhost){ ptoast('Be a ghost first to ask ' + x.name + '.'); return; }
     openSheet((d, close) => { const inH = x.inHand && !x.folded, b = h('button', {type:'button', class:'btn btn-red', text:'👀 Ask ' + x.name + ' to see their cards', disabled:!inH});
       b.addEventListener('click', () => { psend({t:'gpeekask', seat:i}); close(); ptoast('Asked ' + x.name); });
-      d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:x.name}), h('p', {class:'sub', style:'margin:0', text:inH ? 'As a ghost you can see their cards, shown under their name.' : 'They’re not in this hand right now.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close}))); });
+      const grid = h('div', {class:'throw-grid'}, THROWS.map(([e, l]) => { const tb = h('button', {type:'button', class:'throw-b'}, h('span', {text:e}), h('small', {text:l})); tb.addEventListener('click', () => { psend({t:'emote', e, to:i}); close(); }); return tb; }));
+      const rat = h('button', {type:'button', class:'btn btn-ghost', text:'🫨 Rattle ' + x.name + '’s chips'}); rat.addEventListener('click', () => { psend({t:'haunt', kind:'rattle', seat:i}); close(); });
+      const boo = h('button', {type:'button', class:'btn btn-ghost', text:'👻 Boo ' + x.name}); boo.addEventListener('click', () => { psend({t:'haunt', kind:'boo', seat:i}); close(); });
+      d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:x.name}), h('p', {class:'sub', style:'margin:0', text:inH ? 'As a ghost you can see their cards, shown under their name.' : 'They’re not in this hand right now.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
+        h('h3', {text:'Throw something'}), grid, h('h3', {text:'Haunt them'}), h('div', {class:'btn-row', style:'flex-wrap:wrap'}, rat, boo), h('p', {class:'note', text:'Haunts have a short cooldown. Players can turn ghost effects off in Settings.'}), h('div', {class:'btn-row', style:'margin-top:10px'}, b)); });
     return; }
   openSheet((d, close) => {
     const grid = h('div', {class:'throw-grid'}, THROWS.map(([e, l]) => { const b = h('button', {type:'button', class:'throw-b'}, h('span', {text:e}), h('small', {text:l})); b.addEventListener('click', () => { psend({t:'emote', e, to:i}); close(); }); return b; }));
@@ -3860,6 +4693,7 @@ function handleEvent(ev, prev, s){
     if(!(P.runout && P.runout.no === lh.no) && after - before >= 1 && ev.showdown && !reduceMotion()){
       let t = 250; for(let k = before; k < after; k++) t += k < 2 ? 380 : k === 2 ? 1500 : 1700;
       P.runout = {no:lh.no, until:Date.now() + t};
+      try{ drama(t, lh, s); }catch(e){}
     }
     // everyone folded: let the last fold play out before crowning the winner
     if(!ev.showdown && !(P.runout && P.runout.no === lh.no)) P.runout = {no:lh.no, until:Date.now() + (reduceMotion() ? 0 : 1300)};
@@ -3869,11 +4703,11 @@ function handleEvent(ev, prev, s){
   const seat = ev.seat;
   if(ev.type === 'bet' || ev.type === 'raise' || ev.type === 'call'){
     { const was = prev && prev.seats[seat] ? prev.seats[seat].bet : 0, now = s.seats[seat] ? s.seats[seat].bet : 0; P.flyAmt = Math.max(0, now - was) || ev.amount || 0; fly(seatXY(seat), betXY(seat), chipEl(), 420); P.flyAmt = 0; } sfx(ev.allIn ? 'allin' : ev.type === 'raise' ? 'raise' : 'chip');
-    if(ev.allIn) dealerSay(ev.name + ' is all in!', true);
+    if(ev.allIn) dealerSay(ev.name + ' is all in!', true); else moveSay(ev, s);
     bubble(seat, ev.allIn ? 'ALL IN!' : ev.type === 'call' ? 'Call ' + peso(ev.amount) : ev.type === 'bet' ? 'Bet ' + peso(ev.amount) : 'Raise ' + peso(ev.amount), ev.allIn ? 'hot' : ev.type === 'raise' ? 'warm' : '');
     if(ev.allIn){ flash('allin'); const t = $('#pScene'); t.classList.remove('shake'); void t.offsetWidth; t.classList.add('shake'); }
-  } else if(ev.type === 'check'){ bubble(seat, 'Check'); sfx('check'); const el = P.seatEls[seat]; if(el){ el.classList.remove('knock'); void el.offsetWidth; el.classList.add('knock'); } }
-  else if(ev.type === 'fold'){ bubble(seat, 'Fold', 'cold'); sfx('fold'); { const el = seat === s.me ? P.meEl : P.seatEls[seat]; if(el){ const st = h('span', {class:'fold-stamp', text:'FOLD'}); el.append(st); setTimeout(() => st.remove(), 1500); } }
+  } else if(ev.type === 'check'){ moveSay(ev, s); bubble(seat, 'Check'); sfx('check'); const el = P.seatEls[seat]; if(el){ el.classList.remove('knock'); void el.offsetWidth; el.classList.add('knock'); } }
+  else if(ev.type === 'fold'){ moveSay(ev, s); bubble(seat, 'Fold', 'cold'); sfx('fold'); { const el = seat === s.me ? P.meEl : P.seatEls[seat]; if(el){ const st = h('span', {class:'fold-stamp', text:'FOLD'}); el.append(st); setTimeout(() => st.remove(), 1500); } }
     if(seat === s.me){ const hole = $('#pHole'); if(hole && !reduceMotion()){ const r = hole.getBoundingClientRect(), c = hole.cloneNode(true); c.removeAttribute('id'); c.classList.add('muck-fly'); Object.assign(c.style, {position:'fixed', left:r.left + 'px', top:r.top + 'px', width:r.width + 'px', height:r.height + 'px', margin:0, zIndex:80, pointerEvents:'none'}); document.body.append(c); setTimeout(() => c.remove(), 800); } }
     if(!P.gl) fly(seatXY(seat), [50, 50], h('span', {class:'fcards'}, cardEl('??', 'sm'), cardEl('??', 'sm')), 500); }
   else if(ev.type === 'street' && prev){
@@ -3901,6 +4735,7 @@ function handleEvent(ev, prev, s){
     setTimeout(() => sfx('win'), 300); flash('win');
     { const ws = ev.winners || []; if(ws.length > 1) dealerSay('Split pot!'); else if(ws[0]) dealerSay((ws[0].seat === s.me ? 'You win' : ws[0].name + ' wins') + ' ' + ws[0].amount + ' pesos' + (ws[0].hand ? ', with ' + ws[0].hand.toLowerCase() : '')); }
     if(s.me >= 0 && (ev.winners || []).some(w => w.seat === s.me)){ setTimeout(() => confetti(true), 500); buzz([60, 40, 60, 40, 120]); }
+    try{ celebrate(ev, prev, s); }catch(e){}
     updateRoom(s); setTimeout(() => { if(P.s && !P.s.hand) updateRoom(P.s); }, 5300);
   } else if(ev.type === 'music'){ if(s.me < 0 || s.seats[s.me].name !== ev.name) ptoast('🎵 ' + ev.name + (ev.queued ? ' queued ' : ' put on ') + ev.title);
   } else if(ev.type === 'ask'){ if(s.me === ev.from){ ptoast('🪙 ' + ev.toName + ' is asking you for ' + peso(ev.amount)); try{ buzz([60, 40, 60]); }catch(e){} }
@@ -3941,6 +4776,53 @@ setInterval(() => {
   if(P.showdown && Date.now() > P.showdown.until){ P.showdown = null; updateRoom(s); }
 }, 250);
 
+// ---------- big moments: all-in run-outs, pots scaled to size, achievements ----------
+function drama(ms, lh, s){
+  const sc = $('#pScene'); if(!sc || reduceMotion() || ms < 1200) return;
+  const names = Object.keys(lh.shown || {}).map(i => s.seats[i] ? s.seats[i].name : '').filter(Boolean);
+  const v = h('div', {class:'drama-v'}); sc.append(v); setTimeout(() => v.remove(), ms + 200);
+  const b = h('div', {class:'drama-b'}, h('b', {text:'ALL IN'}), h('small', {text:names.length > 1 ? names.join(' vs ') : 'Run it out'})); sc.append(b); setTimeout(() => b.remove(), Math.min(ms, 2600));
+  if(P.sound) try{ const A = audioBus(), t = A.ctx.currentTime; for(let k = 0; k < Math.min(8, Math.floor(ms / 700)); k++){ aTone(A.fx, 60, t + k * .7, .12, {vol:.25, glide:40}); aTone(A.fx, 55, t + k * .7 + .18, .12, {vol:.18, glide:38}); } }catch(e){}
+  buzz([30, 150, 30]);
+}
+function coinRain(n){
+  const sc = $('#pScene'); if(!sc || reduceMotion()) return; const box = h('div', {class:'coinrain', 'aria-hidden':'true'});
+  for(let i = 0; i < n; i++){ const c = h('i', {text:i % 5 ? '🪙' : '💰'}); c.style.left = (Math.random() * 96 + 2) + '%'; c.style.animationDelay = (Math.random() * .9) + 's'; c.style.animationDuration = (1.3 + Math.random() * .9) + 's'; c.style.fontSize = (14 + Math.random() * 18) + 'px'; box.append(c); }
+  sc.append(box); setTimeout(() => box.remove(), 3400);
+}
+function bigBanner(title, sub, tier){
+  const sc = $('#pScene'); if(!sc) return; const b = h('div', {class:'bigwin t' + tier}, h('b', {text:title}), sub ? h('small', {text:sub}) : null); sc.append(b); setTimeout(() => b.remove(), 3000);
+}
+const ACH_Q = [];
+function achieve(ic, title, who){
+  if(ACH_Q.length > 4) return; ACH_Q.push([ic, title, who]); if(ACH_Q.length === 1) achNext();
+}
+function achNext(){
+  const a = ACH_Q[0]; if(!a) return; const room = $('.room') || document.body;
+  const el = h('div', {class:'ach', role:'status'}, h('span', {class:'ach-ic', text:a[0]}), h('div', null, h('small', {text:'Achievement'}), h('b', {text:a[1]}), h('span', {text:a[2]})));
+  room.append(el); sfx('pop'); setTimeout(() => el.classList.add('out'), 2600); setTimeout(() => { el.remove(); ACH_Q.shift(); achNext(); }, 3000);
+}
+function celebrate(ev, prev, s){
+  const ws = ev.winners || [], pot = ws.reduce((a, w) => a + (w.amount || 0), 0), bb = (s.blinds && s.blinds.bb) || 10, lh = s.lastHand || {};
+  const S = s.stats || {}, hands = S.hands || 0, biggest = S.biggestPot && S.biggestPot.no === lh.no && hands >= 4;
+  const tier = pot >= bb * 100 || biggest ? 3 : pot >= bb * 40 ? 2 : pot >= bb * 15 ? 1 : 0;
+  if(tier >= 2 && ws[0]){ setTimeout(() => { bigBanner(tier === 3 ? (biggest ? 'Biggest pot tonight!' : 'MONSTER POT') : 'BIG POT', (ws.length > 1 ? 'Split ' : ws[0].name + ' takes ') + peso(pot), tier); coinRain(tier === 3 ? 46 : 24); if(tier === 3) sfx('win'); }, 450); }
+  else if(tier === 1) setTimeout(() => coinRain(10), 450);
+  // achievements, once per player per kind each game
+  const done = P.achDone = P.achDone && P.achDone.id === (s.session && s.session.firstAt) ? P.achDone : {id:s.session && s.session.firstAt, k:new Set()};
+  const once = (k, ic, title, who) => { if(done.k.has(k)) return; done.k.add(k); setTimeout(() => achieve(ic, title, who), 1800); };
+  const hist = s.history || [], last3 = hist.slice(-3);
+  for(const w of ws){
+    const nm = w.name, you = w.seat === s.me, label = you ? 'You' : nm;
+    if(/four of a kind|straight flush|royal flush/i.test(w.hand || '')) once('hand' + lh.no, '🤯', w.hand + '!', label + ' hit it');
+    else if(/full house/i.test(w.hand || '')) once('fh' + nm, '🏠', 'Full house', label + ' filled up');
+    if(last3.length === 3 && last3.every(x => (x.winners || []).some(z => z.name === nm)) && ws.length === 1) once('streak' + nm + hands, '🔥', 'On fire', label + ': 3 hands in a row');
+    if(prev && prev.seats[w.seat] && prev.seats[w.seat].allIn && ev.showdown) once('surv' + nm, '🎲', 'All-in and survived', label + ' doubled through');
+    const l = (s.ledger || []).find(x => key(x.name) === key(nm)), seat = s.seats[w.seat];
+    if(l && seat){ const tin = sum(l.ins), net = seat.stack + seat.pendingRebuy + sum(l.outs) - tin + sum(l.gave || []) - sum(l.got || []); if(tin && net >= tin) once('dbl' + nm, '🚀', 'Doubled up', label + ' is up ' + peso(net)); }
+    const st = (S.players || []).find(x => key(x.name) === key(nm)); if(st && st.won === 1) once('first' + nm, '🥇', 'First pot of the night', label + ' is on the board');
+  }
+}
 function confetti(small){
   if(reduceMotion()) return;
   const n = small ? 40 : 90; const box = h('div', {class:'confetti', 'aria-hidden':'true'});
@@ -4188,7 +5070,7 @@ function avatarKit(T, {col, hash, M}){
     const arms = [];
     for(const sx of [-1, 1]){
       const sh = new T.Group(); sh.position.set(sx * .17, .32, .02); body.add(sh);
-      const arm = mesh(new T.CapsuleGeometry(.055, .2, 4, 12), cloth, sh, 0, -.06, .12); arm.rotation.x = 1.15;
+      const arm = mesh(new T.CapsuleGeometry(.055, .2, 4, 12), cloth, sh, 0, -.06, .12); arm.rotation.x = Math.PI - 1.15;   // upper arm slopes down and forward so the hand sits at its end
       const hand = mesh(new T.SphereGeometry(.06, 16, 12), skin, sh, 0, -.12, .26);
       sh.userData = {sx, hand}; arms.push(sh);
     }
@@ -4556,8 +5438,8 @@ function makeGL(T, host){
   const meCloth = new T.MeshStandardMaterial({color:0x2C2A44, roughness:.75});
   const meSkin = new T.MeshStandardMaterial({color:new T.Color(SKIN[1]), roughness:.6});
   for(const sx of [-1, 1]){
-    const fa = new T.Mesh(new T.CapsuleGeometry(.055, .36, 4, 12), meCloth); fa.position.set(sx * .3, TY + .12, .02); fa.rotation.set(Math.PI / 2 - .25, 0, sx * .5); fa.castShadow = true; meArms.add(fa);
-    const hd = new T.Mesh(new T.SphereGeometry(.06, 16, 12), meSkin); hd.scale.set(1, .85, 1); hd.position.set(sx * .21, TY + .09, -.15); hd.castShadow = true; meArms.add(hd);
+    const fa = new T.Mesh(new T.CapsuleGeometry(.055, .36, 4, 12), meCloth); fa.position.set(sx * .3, TY + .12, .02); fa.rotation.set(Math.PI / 2 - .25, 0, -sx * .5); fa.castShadow = true; meArms.add(fa);
+    const hd = new T.Mesh(new T.SphereGeometry(.06, 16, 12), meSkin); hd.scale.set(1, .85, 1); hd.position.set(sx * .17, TY + .075, -.215); hd.castShadow = true; meArms.add(hd);
   }
   function setMe(x){ const k = x.name + (x.look || 0); if(meArms.userData.n === k) return; meArms.userData.n = k; meCloth.color.copy(col(lookColor(x))); meSkin.color.set(SKIN[((x.look || hash(x.name)) >>> 4) % SKIN.length]); }
 
@@ -5064,7 +5946,8 @@ function makeGL(T, host){
     R.dispose(); if(cv.parentNode) cv.remove(); if(P.gl && P.gl.canvas === cv) P.gl = null;
   }
   resize();
-  return {canvas:cv, sync, fly, peek, enter, dispose, react, cue, setGhosts, face, mood:i => avs[i] && avs[i].mood, debug:() => ({W, H, portrait, avs:Object.keys(avs).length, board:board.length, calls:R.info.render.calls})};
+  const ghostXY = id => { const gh = ghosts[id]; if(!gh || !gh.g.visible) return null; const [x, y, ok] = project(gh.g.position.x, gh.g.position.y + .32, gh.g.position.z); return ok && x > 0 && x < W && y > 0 && y < H ? [x, y] : null; };
+  return {canvas:cv, sync, fly, peek, enter, dispose, react, cue, setGhosts, face, ghostXY, mood:i => avs[i] && avs[i].mood, debug:() => ({W, H, portrait, avs:Object.keys(avs).length, board:board.length, calls:R.info.render.calls})};
 }
 
 // ===== Routing & boot =====
@@ -5072,6 +5955,9 @@ function route(){
   let tab = (location.hash || '#schedule').slice(1);
   if(!['schedule', 'settle', 'board', 'play'].includes(tab)) tab = 'schedule';
   for(const v of ['schedule', 'settle', 'board', 'play']) $('#view-' + v).hidden = v !== tab;
+  const fresh = tab !== 'play' && route.last !== tab;
+  route.last = tab; if(tab === 'settle') renderOwed();
+  if(fresh) viewIn(tab);
   if(tab === 'play'){ pconnect(); renderPlay(); }
   if(AU.music) AU.music.gain.setTargetAtTime(tab === 'play' && P.music ? MUSIC_VOL : 0, AU.ctx.currentTime, .4);
   if(AU.amb) setAmbience(tab === 'play' && P.ambience);
@@ -5079,7 +5965,7 @@ function route(){
 }
 function renderAll(){
   const dl = $('#knownPlayers'); dl.replaceChildren(...[...knownPlayers().values()].sort().map(n => h('option', {value:n})));
-  renderHeader(); renderSchedule(); renderBoard(); renderEditor(); renderSettleResults(); renderLive();
+  renderHeader(); renderSchedule(); renderBoard(); renderEditor(); renderSettleResults(); renderLive(); renderOwed();
 }
 $('#parseBtn').addEventListener('click', () => {
   const rows = parsePaste($('#paste').value);
@@ -5089,7 +5975,7 @@ $('#parseBtn').addEventListener('click', () => {
 });
 $('#clearBtn').addEventListener('click', () => { S.calc = []; $('#paste').value = ''; setMsg($('#parseMsg'), ''); renderEditor(); renderSettleResults(); });
 $('#addRow').addEventListener('click', () => { S.calc.push({name:'', buy:'', win:'', pre:'', preTo:''}); renderEditor(); const ins = document.querySelectorAll('#editorBody tr:last-child input'); if(ins[0]) ins[0].focus(); });
-$('#seasonSel').addEventListener('change', renderBoard);
+$('#seasonSel').addEventListener('change', () => { renderBoard(); viewIn('board'); });
 window.addEventListener('hashchange', route);
 
 // ===== Preview mode (no sheet connected) =====
