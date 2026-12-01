@@ -2991,7 +2991,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796047800';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796047900';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3824,10 +3824,17 @@ function renderLobby(root, s){
     fin.addEventListener('click', async () => { if(await confirmBox('Finish that game?', 'Everyone already cashed out. This works out who pays who for ' + s.ledger.map(l => l.name).join(', ') + '.', 'Finish game', false, 'Not now')) psend({t:'finish'}); });
     left = h('div', {class:'msg', style:'display:grid; gap:8px; justify-items:start; margin:10px 0'}, h('span', {text:'⚠ The last game' + (s.session && s.session.date ? ' (' + s.session.date + ')' : '') + ' wasn’t finished: ' + s.ledger.map(l => l.name).join(', ') + ' cashed out. Finish it to settle up, or sit down to keep it going.'}), fin);
   }
+  // you cashed out earlier tonight: sit back down with exactly what you took out (no new cash-in on your tab)
+  let back = null;
+  { const me = store('pokerName'), l = me && s && (s.ledger || []).find(x => key(x.name) === key(me)), out = l && l.outs.length ? l.outs[l.outs.length - 1] : 0;
+    if(l && out > 0 && !s.seats.some(x => x && key(x.name) === key(me)) && !s.result && names.length < 9){
+      const b = h('button', {type:'button', class:'btn btn-red', text:'↩ Sit back down with ' + peso(out), disabled:!P.open});
+      b.addEventListener('click', () => { P.watching = false; P.pendingEnter = true; sfx('door'); if(!psend({t:'sit', name:l.name, buyin:out, resume:true, look:P.look || 0})) P.pendingEnter = false; });
+      back = h('div', {class:'msg resume', style:'display:grid; gap:8px; justify-items:start; margin:10px 0'}, h('span', {text:'Welcome back, ' + l.name + '. You cashed out ' + peso(out) + '. Pick up where you left off: same chips, and your tab stays the same.'}), b); } }
   root.replaceChildren(h('div', {class:'card lobby'},
     h('div', {class:'lobby-head'}, h('div', null, h('h2', {text:'The online table'}), h('p', {class:'sub', style:'margin:0', text:'Real cards, live with your friends. Same money flow as Settle up: cash in, rebuy when you’re out, cash out when you leave.'})),
       h('span', {class:'conn ' + (P.open ? 'on' : 'off'), text:P.open ? 'Table open' : 'Connecting…'})),
-    mini, h('p', {class:'lobby-line' + (names.length ? ' live' : ''), text:line}), lobbyInfo(s), left, lobbyGames(s),
+    mini, h('p', {class:'lobby-line' + (names.length ? ' live' : ''), text:line}), back, lobbyInfo(s), left, lobbyGames(s),
     h('h3', {text:'Who are you?'}), regulars.length ? chipsBox : null, h('div', {style:'max-width:320px; margin-top:8px'}, nameIn),
     h('h3', {text:'Pick your character'}), characterPicker(),
     h('h3', {text:'Cash in'}), buyBox,
@@ -4246,7 +4253,11 @@ function renderActions(s){
   if(s.nextHandAt){ const b = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'⏸ Pause', title:'Stop dealing after this hand'}); b.addEventListener('click', () => psend({t:'pause'}));
     const hb = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'✋ Wait', title:'Hold the next deal until you’re ready'}); hb.addEventListener('click', () => { hb.disabled = true; psend({t:'hold'}); });
     if(rb) rb.textContent = '🐇 Rabbit';
-    bar.append(h('div', {class:'act-msg', text:'Next hand coming up'}), h('div', {class:'btn-row'}, hb, rb, b, emotes)); return; }
+    // only bots against you: no one to wait for, so you can deal straight away
+    const onlyBots = me && s.seats.every((x, j) => !x || j === s.me || x.bot);
+    const dn = onlyBots ? h('button', {type:'button', class:'btn btn-red btn-sm', text:'⏭ Deal now', title:'Skip the countdown'}) : null;
+    if(dn) dn.addEventListener('click', () => { dn.disabled = true; psend({t:'deal'}); });
+    bar.append(h('div', {class:'act-msg', text:'Next hand coming up'}), h('div', {class:'btn-row'}, dn, hb, rb, b, emotes)); return; }
   const inv = h('button', {type:'button', class:'btn btn-ghost', text:'Copy invite for Messenger'}); inv.addEventListener('click', () => copyText('♥ I’m at the online poker table, come sit down:\n' + location.href.split('#')[0].split('?')[0] + '#play', inv));
   { const broke = s.seats.filter((x, j) => x && j !== s.me && !x.stack && !x.pendingRebuy).map(x => x.name), away = s.seats.filter((x, j) => x && j !== s.me && x.stack > 0 && x.sitOut).map(x => x.name);
     bar.append(h('div', {class:'act-msg', text:broke.length || away.length ? 'Waiting for ' + broke.concat(away).join(', ') + (broke.length ? ' to cash in again' : ' to come back') : 'Waiting for one more player…'}), inv); }
