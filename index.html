@@ -2991,7 +2991,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796047550';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796047600';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3344,7 +3344,7 @@ function onTableState(s){
     const was = P.prev.seats[P.prev.me], l = was && (s.ledger || []).find(x => key(x.name) === key(was.name));
     if(was && !s.result) ptoast('You cashed out ' + peso(l && l.outs.length ? l.outs[l.outs.length - 1] : was.stack + (was.pendingRebuy || 0)) + '. It’s counted for Settle up. Sit down again any time.'); }
   renderPlay();
-  if(ev && ev.id !== P.lastEv){ if(P.lastEv) handleEvent(ev, P.prev, s); P.lastEv = ev.id; }
+  if(ev && ev.id !== P.lastEv){ if(P.lastEv){ try{ replayMissed(ev, P.prev, s); }catch(e){} handleEvent(ev, P.prev, s); } P.lastEv = ev.id; }
   // never miss a finished hand: if the win message got overtaken by a later one, show it from the hand record
   const lh = s.lastHand;
   if(lh && P.winSeen !== lh.no){ const first = P.winSeen === undefined; P.winSeen = lh.no;
@@ -4686,6 +4686,24 @@ function throwAt(from, to, e){
   };
 }
 function floatEmote(seat, e){ if(P.gl) try{ P.gl.react(seat, 'emote', {e}); }catch(x){} const host = P.s && seat === P.s.me ? (P.meEl || $('#pMe')) : P.seatEls && P.seatEls[seat]; if(!host) return; const el = h('span', {class:'emote-s', text:e}); host.append(el); setTimeout(() => el.remove(), 2200); }
+// The server sends one event per update, so the move that closes a betting round ("Bluffy calls")
+// arrives together with the next card and gets replaced by it. Read the missed move from the table log
+// and show its bubble and callout anyway.
+const MOVE_RE = /^(.+?) (checks|folds|calls ₱(\d+)|bets ₱(\d+)|raises to ₱(\d+))(?:,| and|\.)/;
+function replayMissed(ev, prev, s){
+  if(!prev || !prev.log || !s.log || !(ev.type === 'street' || ev.type === 'win' || ev.type === 'finishing')) return;
+  const pl = prev.log[prev.log.length - 1]; let i = pl ? s.log.findIndex((l, k) => l.t === pl.t && l.text === pl.text && k >= s.log.length - 40) : -1;
+  const fresh = s.log.slice(i + 1).filter(l => !pl || l.t >= pl.t);
+  for(const l of fresh){
+    const m = MOVE_RE.exec(l.text); if(!m) continue;
+    const name = m[1], seat = s.seats.findIndex(x => x && x.name === name); if(seat < 0) continue;
+    const type = m[2] === 'checks' ? 'check' : m[2] === 'folds' ? 'fold' : m[3] ? 'call' : m[4] ? 'bet' : 'raise';
+    const amount = +(m[3] || m[4] || m[5] || 0), allIn = /all in/.test(l.text);
+    if(allIn) dealerSay(name + ' is all in!', true); else moveSay({type, seat, name, amount}, s);
+    bubble(seat, allIn ? 'ALL IN!' : type === 'check' ? 'Check' : type === 'fold' ? 'Fold' : type === 'call' ? 'Call ' + peso(amount) : type === 'bet' ? 'Bet ' + peso(amount) : 'Raise ' + peso(amount), allIn ? 'hot' : type === 'fold' ? 'cold' : '');
+    sfx(type === 'check' ? 'check' : type === 'fold' ? 'fold' : 'chip');
+  }
+}
 function handleEvent(ev, prev, s){
   if(!$('#pTable')) return;
   // all-in run-out: the server finishes the hand at once, so deal the missing cards slowly first, then crown the winner
