@@ -2991,7 +2991,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796047500';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796047550';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3447,7 +3447,7 @@ function pickLooks(fresh){
   return PICK.looks;
 }
 async function renderPicks(onDone){
-  if(PICK.busy || P.glFailed || !glOK()) return;
+  if(PICK.busy || !webglOK()) return;
   const todo = PICK.looks.filter(l => !PICK.imgs[l]); if(!todo.length) return;
   PICK.busy = true;
   try{
@@ -3476,7 +3476,7 @@ async function renderPicks(onDone){
 }
 function characterPicker(){
   PICK.kind = 'cute';
-  const real = PICK.kind === 'real' && glOK();
+  const real = PICK.kind === 'real' && webglOK();
   const looks = real ? Array.from({length:REAL_N}, (_, k) => REAL_BASE + k + 1) : pickLooks();
   if(!P.look) pickLooks();
   const grid = h('div', {class:'picks' + (real ? ' real' : ''), role:'radiogroup', 'aria-label':'Pick your character'});
@@ -3684,6 +3684,7 @@ function settingsSheet(){
         (() => { const b = h('button', {type:'button', class:'set-row'}, h('span', {class:'set-ic', text:'📻'}), h('span', {class:'set-tx'}, h('b', {text:'Table radio'}), h('small', {text:(P.music ? 'Playing ' : 'Off for you. ') + STATIONS.find(x => x.k === station()).n + '. Anyone can change it for the table'})), h('span', {text:'›'})); b.addEventListener('click', () => { close(); radioSheet(); }); return b; })(),
         sw('🎵', 'Lounge music', 'Soft jazz while you play', P.music, on => setMusic(on)),
         sw('🗣', 'Dealer voice', 'Calls out the flop, turn, river, all-ins and winners', store('pokerVoice') !== '0', on => { store('pokerVoice', on ? '1' : '0'); if(on) dealerSay('Good luck, everyone.'); }),
+        sw('🧊', '3D table', 'Turn off for the flat 2D table: lighter, faster on older phones', !flatPref(), on => { store('pokerFlat', on ? '0' : '1'); ptoast(on ? 'Switching to the 3D table…' : 'Switching to the flat table…'); setTimeout(() => location.reload(), 500); }),
         sw('📣', 'Call out every move', 'The dealer says who checked, called, raised or folded', store('pokerVoiceMoves') !== '0', on => { store('pokerVoiceMoves', on ? '1' : '0'); if(on) dealerSay('Kyle calls 20'); }),
         sw('🍸', 'Room ambience', 'Murmurs, clinking glasses, chips at other tables', P.ambience, on => { P.ambience = on; store('pokerAmbience', on ? '1' : '0'); setAmbience(on); }),
         sw('📳', 'Vibrate', 'Buzz on your turn, big cards and wins', store('pokerBuzz') !== '0', on => { store('pokerBuzz', on ? '1' : '0'); if(on) buzz(40); }),
@@ -4864,8 +4865,11 @@ const lookColor = x => x.look && !isReal(x.look) ? 'hsl(' + (x.look % 360) + ' '
 const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.187.0/+esm';
 let THREE_P = null;
 const loadThree = () => THREE_P || (THREE_P = import(THREE_URL));
+// the 3D table can be swapped for the flat 2D one in Settings (also ?flat in the link); the character picker still draws in 3D
+const flatPref = () => /[?&]flat\b/.test(location.search) || store('pokerFlat') === '1';
+function webglOK(){ try{ const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); }catch(e){ return false; } }
 function glOK(){
-  if(/[?&]flat\b/.test(location.search)) return false;
+  if(flatPref()) return false;
   try{ const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); }catch(e){ return false; }
 }
 function glStart(host){
