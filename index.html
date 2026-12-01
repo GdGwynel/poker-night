@@ -2991,7 +2991,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796047600';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796047800';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3348,7 +3348,11 @@ function onTableState(s){
   // never miss a finished hand: if the win message got overtaken by a later one, show it from the hand record
   const lh = s.lastHand;
   if(lh && P.winSeen !== lh.no){ const first = P.winSeen === undefined; P.winSeen = lh.no;
-    if(!first && !(P.showdown && P.showdown.no === lh.no) && !(P.runout && P.runout.no === lh.no)) handleEvent({type:'win', winners:lh.winners, showdown:lh.showdown, late:true}, P.prev, s); }
+    if(!first && !(P.showdown && P.showdown.no === lh.no) && !(P.runout && P.runout.no === lh.no)){
+      // if we were watching that hand, play it out properly: missed moves, the slow run-out, then the winner
+      const watched = !!(P.prev && P.prev.hand && P.prev.hand.no === lh.no);
+      if(watched) try{ replayMissed({type:'win'}, P.prev, s); }catch(e){}
+      handleEvent({type:'win', winners:lh.winners, showdown:lh.showdown, late:!watched}, P.prev, s); } }
   pollTableStatus();
   // out of chips: offer a cash-in right away
   const me = s.me >= 0 ? s.seats[s.me] : null;
@@ -3698,8 +3702,8 @@ function settingsSheet(){
         sw('🧠', 'Show what I have', 'Names your best hand while you look at your cards', store('pokerRead') !== '0', on => { store('pokerRead', on ? '1' : '0'); updateRead(P.s); }),
         sw('👁', 'Keep my cards face up', 'Off: press and hold to peek', P.showCards, on => { P.showCards = on; store('pokerShowCards', on ? '1' : '0'); const w = $('#pHole'); if(w) w.classList.toggle('faceup', on); })),
       h('div', {class:'set-group'}, h('div', {class:'set-h', text:'Table'}),
-        seg('⏱', 'Turn time', 'How long each player gets to act', [15, 30, 45, 60, 90], Math.round((s.turnMs || 45000) / 1000), v => psend({t:'rules', turnMs:v * 1000})),
-        seg('⏭', 'Next hand countdown', 'Seconds the “Next hand in…” timer runs after each hand', [3, 5, 8, 12, 20, 30], Math.round((s.nextMs || 8000) / 1000), v => psend({t:'rules', nextMs:v * 1000})),
+        seg('⏱', 'Turn time', 'How long each player gets to act', [15, 30, 45, 60, 90], Math.round((s.turnMs || 90000) / 1000), v => psend({t:'rules', turnMs:v * 1000})),
+        seg('⏭', 'Next hand countdown', 'Seconds the “Next hand in…” timer runs after each hand', [3, 5, 8, 12, 20, 30], Math.round((s.nextMs || 12000) / 1000), v => psend({t:'rules', nextMs:v * 1000})),
         sw('🃏', 'Show all hands at showdown', 'House rule. All-in hands are always shown.', s.showAll, on => psend({t:'rules', showAll:on})),
         act('🎲', 'New random look', 'Everyone sees your new character', () => { if(psend({t:'look'})) ptoast('New look!'); close(); }),
         act('🏁', P.s && P.s.finishing ? 'Ending after this hand…' : 'End session', 'Everyone cashes out and it goes to Settle up', () => { close(); endSession(); }),
@@ -3984,12 +3988,13 @@ function updateRoom(s){
   // everyone's shown hands, flat and readable, right under the board
   { const bd = $('#pBoard'); let row = $('#pShown'); if(!row){ row = h('div', {class:'pshown', id:'pShown'}); bd.append(row); }
     const lh = lhb, shown = h_ ? null : sd ? sd.shown : lh ? lh.shown : null, wins = (sd ? sd.winners : lh && lh.winners) || [];
-    const ids = shown ? Object.keys(shown).map(Number).filter(i => i !== s.me && s.seats[i] && !(sd && wins.some(w => w.seat === i))) : [];   // the banner already shows the winner
+    const amt = i => { const w = wins.find(x => x.seat === i); return w ? w.amount : -1; };
+    const ids = shown ? Object.keys(shown).map(Number).filter(i => s.seats[i] && !(sd && wins.some(w => w.seat === i))).sort((a, b) => amt(b) - amt(a)) : [];   // during the banner it shows the winner; after it, everyone who showed (you too), winners first
     const key = ids.map(i => i + ':' + shown[i].join('')).join('|') + '/' + wins.map(w => w.seat).join();
     if(row.dataset.k !== key){ row.dataset.k = key;
       row.replaceChildren(...ids.map(i => { const w = wins.find(x => x.seat === i);
         return h('div', {class:'sh' + (w ? ' won' : '')}, h('div', {class:'sh-c'}, shown[i].map(c => { const e = cardEl(c, 'flipin'); if(w && w.cards && w.cards.includes(c)) e.classList.add('win'); return e; })),
-          h('b', {text:(w ? '🏆 ' : '') + s.seats[i].name}), w && w.hand ? h('span', {text:handWords(w.hand, w.cards)}) : null); }));
+          h('b', {text:(w ? '🏆 ' : '') + (i === s.me ? 'You' : s.seats[i].name) + (w ? ' +' + peso(w.amount) : '')}), w && w.hand ? h('span', {text:handWords(w.hand, w.cards)}) : null); }));
       row.hidden = !ids.length; } }
   // pot
   const pot = h_ ? h_.pot - s.seats.reduce((a, x) => a + (x ? x.bet : 0), 0) : 0;
@@ -4040,9 +4045,11 @@ function renderMyHand(s, sd){
   // after folding you can still look at your cards (setting), until the next deal
   const keep = store('pokerKeepFolded') !== '0';
   let cards = me && me.cards && (!me.folded || keep) ? me.cards : (sd && s.me >= 0 && sd.shown[s.me]) || null, folded = !!(me && me.folded && cards === me.cards);
-  if(cards && s.hand) P.myLast = {no:s.hand.no, cards, folded};
-  if(!cards && keep && !s.hand && P.myLast && s.lastHand && P.myLast.no === s.lastHand.no && P.myLast.folded){ cards = P.myLast.cards; folded = true; }
-  const allin = !!(me && me.allIn && !folded);   // nothing left to decide: show them
+  if(cards && s.hand) P.myLast = {no:s.hand.no, cards, folded, allin:!!(me && me.allIn && !folded)};
+  // once the hand is over (an all-in runs out at once on the server), keep your cards up until the next deal
+  let wasAllin = false;
+  if(!cards && !s.hand && P.myLast && s.lastHand && P.myLast.no === s.lastHand.no && (!P.myLast.folded || keep)){ cards = P.myLast.cards; folded = P.myLast.folded; wasAllin = P.myLast.allin; }
+  const allin = !!(me && me.allIn && !folded) || wasAllin;   // nothing left to decide: show them
   const k = cards ? cards.join() + (folded ? 'f' : '') + (allin ? 'a' : '') : '';
   if(box.dataset.k !== k){
     box.dataset.k = k; box.replaceChildren();
