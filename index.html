@@ -3017,7 +3017,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796990750';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796990800';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -4234,20 +4234,31 @@ function suggestBox(s, o){
   if(store('pokerSuggest') !== '1' || !s.hand) return null;
   const me = s.seats[s.me]; if(!me || !me.cards || me.cards[0] === '??') return null;
   const opp = s.seats.filter((x, i) => x && i !== s.me && x.inHand && !x.folded).length; if(!opp) return null;
-  const eq = equityMC(me.cards, s.hand.board, opp, opp > 3 ? 250 : 400), pct = Math.round(eq * 100);
-  const need = o.toCall ? o.toCall / (o.pot + o.toCall) : 0, pot = o.pot, r5 = x => Math.max(5, Math.round(x / 5) * 5);
-  const fair = 1 / (opp + 1);   // what an average hand wins against this many players
+  const eq = equityMC(me.cards, s.hand.board, opp, opp > 3 ? 300 : 500), pct = Math.round(eq * 100);
+  const bb = s.blinds.bb, pot = o.pot, r5 = x => Math.max(5, Math.round(x / 5) * 5), clampTo = x => Math.min(o.maxTo, Math.max(o.minTo, r5(x)));
+  const fair = 1 / (opp + 1), ratio = eq / fair;                         // 1.0 = an average hand against this many players
+  const street = s.hand.board.length, pre = street === 0, river = street === 5;
+  const need = o.toCall ? o.toCall / (pot + o.toCall) : 0;
+  const needAdj = river ? need : need * (pre ? .7 : .85);               // more cards to come: you get paid later when you hit
+  const cheap = o.toCall && o.toCall <= Math.max(bb, pot * .15);
+  const strong = ratio >= 1.55, good = ratio >= 1.2, ok = ratio >= .9;
+  const vs = pct + '% to win vs ' + opp + (opp > 1 ? ' players' : ' player') + ' (average hand: ' + Math.round(fair * 100) + '%)';
   let move, why;
-  if(!o.toCall){
-    if(o.canRaise && eq > Math.max(.6, fair + .25)){ move = 'Bet about ' + peso(Math.min(o.maxTo, Math.max(o.minTo, r5(pot * .66)))); why = 'strong hand, make them pay'; }
-    else if(o.canRaise && eq > Math.max(.45, fair + .12)){ move = 'Bet small, about ' + peso(Math.min(o.maxTo, Math.max(o.minTo, r5(pot * .4)))); why = 'ahead of most hands'; }
-    else { move = 'Check'; why = eq > fair ? 'decent, but keep the pot small' : 'not much yet, see a free card'; }
+  if(pre && s.hand.currentBet <= bb){                                    // nobody has raised yet
+    if(o.canRaise && good){ move = 'Raise to about ' + peso(clampTo(bb * 3 + (pot - bb * 1.5) * .5)); why = strong ? 'premium hand, build the pot' : 'better than average, take the lead'; }
+    else if(!o.toCall){ move = 'Check'; why = 'see a free flop'; }
+    else if(ok || (o.toCall <= bb / 2)){ move = 'Call'; why = 'cheap to see a flop'; }
+    else { move = 'Fold'; why = 'weak hand, save the chips'; }
+  } else if(!o.toCall){
+    if(o.canRaise && strong){ move = 'Bet about ' + peso(clampTo(pot * .66)); why = 'strong hand, make them pay'; }
+    else if(o.canRaise && good){ move = 'Bet small, about ' + peso(clampTo(pot * .4)); why = 'ahead of most hands'; }
+    else { move = 'Check'; why = ok ? 'decent, keep the pot small' : 'not much yet, take a free card'; }
   } else {
-    if(o.canRaise && eq > need + .3 && eq > Math.max(.55, fair + .2)){ move = 'Raise to about ' + peso(Math.min(o.maxTo, Math.max(o.minTo, r5(o.currentBet * 2.5 + (pot - o.currentBet) * .5)))); why = 'you\u2019re well ahead'; }
-    else if(eq >= need){ move = 'Call'; why = 'you win ' + pct + '%, you only need ' + Math.round(need * 100) + '%'; }
-    else { move = 'Fold'; why = 'you win ' + pct + '%, calling needs ' + Math.round(need * 100) + '%'; }
+    if(o.canRaise && strong && eq > needAdj + .15){ move = 'Raise to about ' + peso(clampTo(o.currentBet * (pre ? 3 : 2.5))); why = 'you’re well ahead'; }
+    else if(eq >= needAdj || (cheap && ok)){ move = 'Call'; why = 'the price is right: you need about ' + Math.round(needAdj * 100) + '%'; }
+    else { move = 'Fold'; why = 'too expensive: you’d need about ' + Math.round(needAdj * 100) + '%'; }
   }
-  return h('div', {class:'suggest'}, h('b', {text:'💡 ' + move}), h('span', {text:pct + '% to win vs ' + opp + (opp > 1 ? ' players' : ' player') + ' · ' + why}));
+  return h('div', {class:'suggest'}, h('b', {text:'💡 ' + move}), h('span', {text:vs + ' · ' + why}));
 }
 function updateRead(s){
   const el = $('#pRead'); if(!el) return;
