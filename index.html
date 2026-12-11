@@ -788,7 +788,8 @@
   .seg-b{flex:1 1 0; min-width:44px; border:1.5px solid #E2DBCF; background:#FBFAF6; color:var(--ink); border-radius:999px; padding:7px 0; font-weight:800; cursor:pointer}
   .seg-b[aria-pressed="true"]{background:var(--ink); color:var(--paper); border-color:var(--ink)}
   html.calm *, html.calm *::before, html.calm *::after{animation-duration:.001ms !important; animation-delay:0s !important; transition-duration:.001ms !important}
-  .my-read{white-space:pre-line; line-height:1.25; font-family:var(--display); font-weight:700; color:var(--gold-l); font-size:.95rem; min-height:1.2em; text-shadow:0 1px 6px rgba(0,0,0,.6)}
+  .my-read .rd-title{font-size:1.02rem} .my-read .rd-sec{margin-top:6px; font-family:var(--body, inherit); font-weight:600; font-size:.8rem; color:#f3ead8} .my-read .rd-lab{display:block; font-size:.7rem; letter-spacing:.02em; opacity:.75; margin-bottom:2px} .my-read ul{margin:0; padding:0 0 0 1.05em} .my-read li{margin:1px 0} .my-read .rd-lose li::marker{color:#ff8f8f} .my-read .rd-more{opacity:.7; list-style:none; margin-left:-1.05em} .my-read .rd-odds{display:block; margin-top:3px; font-size:.72rem; opacity:.8} .my-read .rd-nuts{color:#8fe3a6}
+  .my-read{line-height:1.25; font-family:var(--display); font-weight:700; color:var(--gold-l); font-size:.95rem; min-height:1.2em; text-shadow:0 1px 6px rgba(0,0,0,.6)}
   .my-read.pop{animation:readPop .45s cubic-bezier(.3,1.6,.5,1)} @keyframes readPop{from{transform:scale(.7); opacity:0}}
   .throw-grid{display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:6px 0 12px}
   .throw-b{display:grid; justify-items:center; gap:2px; border:1.5px solid #E2DBCF; background:#FBFAF6; border-radius:14px; padding:10px 4px; cursor:pointer; font:inherit}
@@ -2996,7 +2997,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796990450';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796990460';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3456,7 +3457,7 @@ function bestHand(cards){
   const pick = (start, acc) => { if(acc.length === 5){ const sc = score5(acc); if(!best || better(sc, best)){ best = sc; bc = acc.slice(); } return; } for(let i = start; i <= cards.length - (5 - acc.length); i++){ acc.push(cards[i]); pick(i + 1, acc); acc.pop(); } };
   pick(0, []);
   const names = ['High card', 'Pair', 'Two pair', 'Three of a kind', 'Straight', 'Flush', 'Full house', 'Four of a kind', 'Straight flush'];
-  return best ? {name:names[best[0]], cards:bc} : null;
+  return best ? {name:names[best[0]], cards:bc, score:best} : null;
 }
 function cardEl(c, cls){
   const el = h('div', {class:'pc ' + (cls || '')});
@@ -4145,10 +4146,23 @@ function drawsFor(hole, board, made){
       if(gone.length === 1 && need.some(x => mineV.has(x))){ const m = gone[0] === 1 ? 14 : gone[0]; miss.set(m, Math.max(miss.get(m) || 0, top)); } }
     if(miss.size){
       const kind = miss.size >= 2 ? 'Open-ended straight draw' : 'Gutshot';
-      const ways = [...miss.entries()].sort((x, y) => x[0] - y[0]).map(([m, top]) => 'a ' + RW1[ord[m - 2]] + ' makes ' + RW1[ord[top - 2]] + ' high');
+      const ways = [...miss.entries()].sort((x, y) => x[0] - y[0]).map(([m, top]) => (m === 14 || m === 8 ? 'an ' : 'a ') + RW1[ord[m - 2]] + ' makes ' + (top === 14 || top === 8 ? 'an ' : 'a ') + RW1[ord[top - 2]] + '-high straight');
       out.push(kind + ': ' + ways.join(', ')); outs += miss.size * 4 - (out.length > 1 ? 2 : 0); }
   }
-  return out.length ? '+ ' + out.join(', ') + ' (' + outs + ' outs)' : '';
+  return out.length ? {items:out, outs} : null;
+}
+// every two-card hand someone could hold right now: which kinds of hands beat yours, with one example each
+function loseTo(cards, board){
+  const key = cards.join() + '|' + board.join(); if(loseTo.k === key) return loseTo.v;
+  const gt = (x, y) => { for(let i = 0; i < Math.max(x.length, y.length); i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+  const mine = bestHand(cards.concat(board)), used = new Set(cards.concat(board)), deck = [];
+  for(const r of '23456789TJQKA') for(const su of 'shdc'){ const c = r + su; if(!used.has(c)) deck.push(c); }
+  const byKind = {}; let beat = 0, total = 0;
+  for(let i = 0; i < deck.length; i++) for(let j = i + 1; j < deck.length; j++){
+    total++; const o = bestHand([deck[i], deck[j]].concat(board));
+    if(o && mine && gt(o.score, mine.score)){ beat++; const k = o.score[0]; if(!byKind[k]) byKind[k] = {name:o.name, ex:[deck[i], deck[j]], n:0}; byKind[k].n++; } }
+  const kinds = Object.keys(byKind).map(Number).sort((a, b) => b - a).map(k => byKind[k]);
+  loseTo.k = key; loseTo.v = {kinds, beat, total}; return loseTo.v;
 }
 function updateRead(s){
   const el = $('#pRead'); if(!el) return;
@@ -4156,9 +4170,21 @@ function updateRead(s){
   const cards = me && me.cards && me.cards[0] !== '??' ? me.cards : null, board = h_ ? h_.board : (s.lastHand && s.lastHand.board) || [];
   const visible = w && (w.classList.contains('faceup') || w.classList.contains('peek'));
   const r = cards && visible && store('pokerRead') !== '0' ? bestHand(cards.concat(board)) : null;
-  let txt = r ? (r.cards.length < 5 ? 'Pocket ' + RW[r.cards[0][0]] : handWords(r.name, r.cards)) : '';
-  if(r && cards && visible && board.length >= 3 && board.length < 5 && h_){ const dr = drawsFor(cards, board, r.name); if(dr) txt += '\n' + dr; }
-  if(el.textContent !== txt){ el.textContent = txt; el.classList.remove('pop'); void el.offsetWidth; if(txt) el.classList.add('pop'); }
+  const title = r ? (r.cards.length < 5 ? 'Pocket ' + RW[r.cards[0][0]] : handWords(r.name, r.cards)) : '';
+  const dr = r && cards && visible && board.length >= 3 && board.length < 5 && h_ ? drawsFor(cards, board, r.name) : null;
+  const lt = r && cards && visible && board.length >= 3 && r.score ? loseTo(cards, board) : null;
+  const sig = title + '|' + (dr ? dr.items.join() : '') + '|' + (lt ? lt.beat : '');
+  if(el.dataset.sig === sig) return; el.dataset.sig = sig; el.replaceChildren();
+  if(!title){ el.classList.remove('pop'); return; }
+  el.append(h('div', {class:'rd-title', text:title}));
+  if(dr) el.append(h('div', {class:'rd-sec'}, h('span', {class:'rd-lab', text:'Drawing to (' + dr.outs + ' outs)'}), h('ul', null, ...dr.items.map(t => h('li', {text:t})))));
+  if(lt){
+    if(!lt.kinds.length) el.append(h('div', {class:'rd-sec rd-nuts', text:'✓ Nothing beats you right now'}));
+    else { const shown = lt.kinds.slice(0, 3), more = lt.kinds.length - shown.length;
+      el.append(h('div', {class:'rd-sec rd-lose'}, h('span', {class:'rd-lab', text:'Would lose to'}),
+        h('ul', null, ...shown.map(k => h('li', {text:k.name + ', e.g. ' + sortHand(k.ex).map(cardTxt).join(' ')})), more > 0 ? h('li', {class:'rd-more', text:'+' + more + ' weaker hand' + (more > 1 ? 's' : '') + ' too'}) : null),
+        h('span', {class:'rd-odds', text:'You beat ' + Math.round(100 * (1 - lt.beat / lt.total)) + '% of possible hands'}))); } }
+  el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
 }
 function peek(on){
   const w = $('#pHole'); if(!w || w.classList.contains('faceup')) return;
