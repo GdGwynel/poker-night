@@ -788,6 +788,7 @@
   .seg-b{flex:1 1 0; min-width:44px; border:1.5px solid #E2DBCF; background:#FBFAF6; color:var(--ink); border-radius:999px; padding:7px 0; font-weight:800; cursor:pointer}
   .seg-b[aria-pressed="true"]{background:var(--ink); color:var(--paper); border-color:var(--ink)}
   html.calm *, html.calm *::before, html.calm *::after{animation-duration:.001ms !important; animation-delay:0s !important; transition-duration:.001ms !important}
+  .suggest{display:flex; flex-wrap:wrap; gap:4px 10px; align-items:baseline; justify-content:center; margin:2px auto 6px; padding:5px 12px; border-radius:999px; background:rgba(243,216,145,.16); border:1px solid rgba(243,216,145,.45); font-size:.82rem; color:var(--ink, #2a1d14); max-width:max-content} .suggest b{font-weight:800} .suggest span{opacity:.8}
   .my-read .rd-title{font-size:1.02rem} .my-read .rd-sec{margin-top:6px; font-family:var(--body, inherit); font-weight:600; font-size:.8rem; color:#f3ead8} .my-read .rd-lab{display:block; font-size:.7rem; letter-spacing:.02em; opacity:.75; margin-bottom:2px} .my-read ul{margin:0; padding:0 0 0 1.05em} .my-read li{margin:1px 0} .my-read .rd-lose li::marker{color:#ff8f8f} .my-read .rd-more{opacity:.7; list-style:none; margin-left:-1.05em} .my-read .rd-odds{display:block; margin-top:3px; font-size:.72rem; opacity:.8} .my-read .rd-nuts{color:#8fe3a6}
   .my-read{line-height:1.25; font-family:var(--display); font-weight:700; color:var(--gold-l); font-size:.95rem; min-height:1.2em; text-shadow:0 1px 6px rgba(0,0,0,.6)}
   .my-read.pop{animation:readPop .45s cubic-bezier(.3,1.6,.5,1)} @keyframes readPop{from{transform:scale(.7); opacity:0}}
@@ -2997,7 +2998,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796990460';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796990470';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3732,6 +3733,7 @@ function settingsSheet(){
         sw('🙈', 'See my cards after I fold', 'Faded, only you can see them, until the next deal', store('pokerKeepFolded') !== '0', on => { store('pokerKeepFolded', on ? '1' : '0'); const b = $('#pHand'); if(b) b.dataset.k = ''; if(P.s) renderMyHand(P.s, P.showdown && Date.now() < P.showdown.until ? P.showdown : null); }),
         sw('🐢', 'Reduce motion', 'Turns off dealing and table animations', reduceMotion(), on => { store('pokerCalm', on ? '1' : '0'); document.documentElement.classList.toggle('calm', on); }),
         sw('🎓', 'Beginner hints', 'Explains each button and why it’s your turn', store('pokerHints') !== '0', on => { store('pokerHints', on ? '1' : '0'); const b = $('#pAct'); if(b) b.dataset.k = ''; if(P.s) renderActions(P.s); }),
+        sw('💡', 'Suggested move', 'A tip on your turn: your chance to win vs the price to call', store('pokerSuggest') === '1', on => { store('pokerSuggest', on ? '1' : '0'); if(P.s){ const b = $('#pAct'); if(b) b.dataset.k = ''; renderActions(P.s); } }),
         sw('🧠', 'Show what I have', 'Names your best hand while you look at your cards', store('pokerRead') !== '0', on => { store('pokerRead', on ? '1' : '0'); updateRead(P.s); }),
         sw('👁', 'Keep my cards face up', 'Off: press and hold to peek', P.showCards, on => { P.showCards = on; store('pokerShowCards', on ? '1' : '0'); const w = $('#pHole'); if(w) w.classList.toggle('faceup', on); })),
       h('div', {class:'set-group'}, h('div', {class:'set-h', text:'Table'}),
@@ -4164,6 +4166,41 @@ function loseTo(cards, board){
   const kinds = Object.keys(byKind).map(Number).sort((a, b) => b - a).map(k => byKind[k]);
   loseTo.k = key; loseTo.v = {kinds, beat, total}; return loseTo.v;
 }
+// suggested move: estimate how often you'd win against the players still in (random hands), then compare with the price
+function equityMC(cards, board, opp, iters){
+  const key = cards.join() + '|' + board.join() + '|' + opp; if(equityMC.k === key) return equityMC.v;
+  const gt = (x, y) => { for(let i = 0; i < Math.max(x.length, y.length); i++){ if((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0) ? 1 : -1; } return 0; };
+  const used = new Set(cards.concat(board)), deck = []; for(const r of '23456789TJQKA') for(const su of 'shdc'){ const c = r + su; if(!used.has(c)) deck.push(c); }
+  let win = 0;
+  for(let it = 0; it < iters; it++){
+    const d = deck.slice(), take = () => d.splice(Math.floor(Math.random() * d.length), 1)[0];
+    const hands = []; for(let o = 0; o < opp; o++) hands.push([take(), take()]);
+    const b = board.slice(); while(b.length < 5) b.push(take());
+    const me = bestHand(cards.concat(b)).score; let best = 1, ties = 1;
+    for(const hh of hands){ const c = gt(bestHand(hh.concat(b)).score, me); if(c > 0){ best = 0; break; } if(c === 0) ties++; }
+    if(best) win += 1 / ties;
+  }
+  equityMC.k = key; equityMC.v = win / iters; return equityMC.v;
+}
+function suggestBox(s, o){
+  if(store('pokerSuggest') !== '1' || !s.hand) return null;
+  const me = s.seats[s.me]; if(!me || !me.cards || me.cards[0] === '??') return null;
+  const opp = s.seats.filter((x, i) => x && i !== s.me && x.inHand && !x.folded).length; if(!opp) return null;
+  const eq = equityMC(me.cards, s.hand.board, opp, opp > 3 ? 250 : 400), pct = Math.round(eq * 100);
+  const need = o.toCall ? o.toCall / (o.pot + o.toCall) : 0, pot = o.pot, r5 = x => Math.max(5, Math.round(x / 5) * 5);
+  const fair = 1 / (opp + 1);   // what an average hand wins against this many players
+  let move, why;
+  if(!o.toCall){
+    if(o.canRaise && eq > Math.max(.6, fair + .25)){ move = 'Bet about ' + peso(Math.min(o.maxTo, Math.max(o.minTo, r5(pot * .66)))); why = 'strong hand, make them pay'; }
+    else if(o.canRaise && eq > Math.max(.45, fair + .12)){ move = 'Bet small, about ' + peso(Math.min(o.maxTo, Math.max(o.minTo, r5(pot * .4)))); why = 'ahead of most hands'; }
+    else { move = 'Check'; why = eq > fair ? 'decent, but keep the pot small' : 'not much yet, see a free card'; }
+  } else {
+    if(o.canRaise && eq > need + .3 && eq > Math.max(.55, fair + .2)){ move = 'Raise to about ' + peso(Math.min(o.maxTo, Math.max(o.minTo, r5(o.currentBet * 2.5 + (pot - o.currentBet) * .5)))); why = 'you\u2019re well ahead'; }
+    else if(eq >= need){ move = 'Call'; why = 'you win ' + pct + '%, you only need ' + Math.round(need * 100) + '%'; }
+    else { move = 'Fold'; why = 'you win ' + pct + '%, calling needs ' + Math.round(need * 100) + '%'; }
+  }
+  return h('div', {class:'suggest'}, h('b', {text:'💡 ' + move}), h('span', {text:pct + '% to win vs ' + opp + (opp > 1 ? ' players' : ' player') + ' · ' + why}));
+}
 function updateRead(s){
   const el = $('#pRead'); if(!el) return;
   const me = s && s.me >= 0 ? s.seats[s.me] : null, h_ = s && s.hand, w = $('#pHole');
@@ -4172,7 +4209,7 @@ function updateRead(s){
   const r = cards && visible && store('pokerRead') !== '0' ? bestHand(cards.concat(board)) : null;
   const title = r ? (r.cards.length < 5 ? 'Pocket ' + RW[r.cards[0][0]] : handWords(r.name, r.cards)) : '';
   const dr = r && cards && visible && board.length >= 3 && board.length < 5 && h_ ? drawsFor(cards, board, r.name) : null;
-  const lt = r && cards && visible && board.length >= 3 && r.score ? loseTo(cards, board) : null;
+  const lt = null;
   const sig = title + '|' + (dr ? dr.items.join() : '') + '|' + (lt ? lt.beat : '');
   if(el.dataset.sig === sig) return; el.dataset.sig = sig; el.replaceChildren();
   if(!title){ el.classList.remove('pop'); return; }
@@ -4290,7 +4327,7 @@ function renderActions(s){
       row.append(rb);
     }
     const why = !hint ? '' : o.toCall ? ' (someone bet, match it or fold)' : ' (no bet yet)';
-    bar.append(h('div', {class:'act-msg turn'}, 'Your turn' + (o.toCall ? ', ' + peso(o.toCall) + ' to call' : ''), why ? h('small', {class:'why', text:why}) : null, h('button', {type:'button', class:'helpq', title:'Which hands win?', 'aria-label':'Which hands win?', text:'?', onclick:() => rankingsSheet()})), h('div', {class:'turnbar', id:'pTurnBar'}, h('i'), h('span', {class:'num'})), row);
+    bar.append(h('div', {class:'act-msg turn'}, 'Your turn' + (o.toCall ? ', ' + peso(o.toCall) + ' to call' : ''), why ? h('small', {class:'why', text:why}) : null, h('button', {type:'button', class:'helpq', title:'Which hands win?', 'aria-label':'Which hands win?', text:'?', onclick:() => rankingsSheet()})), h('div', {class:'turnbar', id:'pTurnBar'}, h('i'), h('span', {class:'num'})), suggestBox(s, o), row);
     if(o.canRaise && P.raiseOpen) bar.append(raisePanel(s, o));
     return;
   }
