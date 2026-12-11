@@ -3017,7 +3017,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796990700';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796990750';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -4023,8 +4023,9 @@ function updateRoom(s){
     el.classList.toggle('winner', !!(sd && sd.winners.some(w => w.seat === i)));
     el.querySelector('.stk').textContent = peso(x.stack) + (x.pendingRebuy ? ' +' + x.pendingRebuy : '');
     const tg = el.querySelector('.tag'), role = seatRole(s, i);
-    tg.textContent = x.allIn ? 'ALL IN' : !x.connected ? 'away' : x.sitOut ? 'sitting out' : x.stack === 0 && !x.inHand ? 'out of chips' : role.text;
-    tg.dataset.role = x.allIn ? 'allin' : (!x.connected || x.sitOut || (x.stack === 0 && !x.inHand)) ? 'off' : role.kind;
+    const fo = !!(s.hand && x.folded);   // folded stays on the tag until the hand is over
+    tg.textContent = x.allIn ? 'ALL IN' : fo ? 'Folded' : !x.connected ? 'away' : x.sitOut ? 'sitting out' : x.stack === 0 && !x.inHand ? 'out of chips' : role.text;
+    tg.dataset.role = x.allIn ? 'allin' : (fo || !x.connected || x.sitOut || (x.stack === 0 && !x.inHand)) ? 'off' : role.kind;
     // cards at the seat (others), revealed at showdown
     const sc = el.querySelector('.scards'); const shown = (sd && sd.shown[i]) || (x.peeked && x.cards && !x.folded && x.cards[0] !== '??' ? x.cards : null);   // a ghost who was let in sees them
     const want = x.me ? '' : shown ? shown.join() : (x.cards && !x.folded ? 'back' : '');
