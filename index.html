@@ -685,6 +685,9 @@
   .fp .seat.me{visibility:hidden}
   /* a tilted seat clips whatever sticks out above its box, so give it headroom */
   .fp .seat{padding-top:100px}
+  .fp:not(.gl) .p-lamp{z-index:0}   /* the far player sits in front of the lamp, not behind it */
+  /* lift each seat a hair off the felt: without it the browser sinks the far seat's name plate (and the acting player's) into the table and they vanish */
+  .fp .seat{transform:translate(-50%,-100%) rotateX(calc(-1 * var(--tilt))) translateZ(44px) scale(var(--sz,1.25))}
   .fp .seat .scards{top:86px} .fp .seat .tag{top:92px} .fp .seat .bubble{top:68px} .fp .seat .emote-s{top:84px}
   .seat .tag{position:absolute; top:-8px; right:2px; font-size:.62rem; font-weight:900; background:var(--paper); color:var(--ink); border-radius:999px; padding:1px 6px; letter-spacing:.02em}
   .seat .tag:empty{display:none}
@@ -1279,6 +1282,8 @@
   @keyframes coinFall{0%{transform:translateY(0) rotate(0)} 100%{transform:translateY(110vh) rotate(540deg)}}
   .bigwin{position:absolute; left:50%; top:30%; z-index:27; translate:-50% -50%; display:grid; justify-items:center; pointer-events:none; animation:bigwin 2.9s cubic-bezier(.2,1.4,.4,1) forwards; text-align:center}
   .bigwin b{font-family:var(--display); font-size:clamp(1.8rem, 7vw, 3.6rem); line-height:1; background:linear-gradient(180deg, #FFF6C8, #F2C14E 55%, #B9801A); -webkit-background-clip:text; background-clip:text; color:transparent; filter:drop-shadow(0 4px 0 #5A2E05) drop-shadow(0 10px 22px rgba(0,0,0,.5))}
+  /* phone, flat table: the sky above the table is empty, so the winner box goes there instead of on top of the shown hands and your cards */
+  @media (max-width:640px){ .ptable-wrap:not(.gl) .center-msg.win{top:26%; width:max-content; max-width:92%} .ptable-wrap:not(.gl) .bigwin{top:7%} }
   .bigwin small{color:#fff; font-weight:800; font-size:1.05rem; text-shadow:0 2px 10px rgba(0,0,0,.7)}
   .bigwin.t3 b{font-size:clamp(2.2rem, 9vw, 4.6rem)}
   @keyframes bigwin{0%{opacity:0; scale:.3} 18%{opacity:1; scale:1.08} 30%{scale:1} 82%{opacity:1} 100%{opacity:0; scale:1.1}}
@@ -2991,7 +2996,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796047950';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796990450';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3021,8 +3026,17 @@ function dealerSay(text, urgent){
 function moveSay(ev, s){
   if(store('pokerVoiceMoves') === '0' || !ev || ev.seat === (s && s.me)) return;
   const n = ev.name || (s && s.seats[ev.seat] ? s.seats[ev.seat].name : ''); if(!n) return;
-  const t = ev.type === 'check' ? n + ' checks' : ev.type === 'fold' ? n + ' folds' : ev.type === 'call' ? n + ' calls ' + ev.amount : ev.type === 'bet' ? n + ' bets ' + ev.amount : ev.type === 'raise' ? n + ' raises, ' + ev.amount : '';
-  if(t) dealerSay(t);
+  const a = ev.amount, V = {
+    check:[n + ' checks', 'Check from ' + n, n + ' checks it'],
+    fold:[n + ' folds', n + ' lets it go', 'Fold from ' + n, n + ' is out'],
+    call:[n + ' calls ' + a, n + ' calls', n + ' comes along', n + ' calls the ' + a],
+    bet:[n + ' bets ' + a, n + ' leads out for ' + a, n + ' puts in ' + a],
+    raise:[n + ' raises to ' + a, n + ' makes it ' + a, n + ' bumps it to ' + a]}[ev.type];
+  if(!V) return;
+  // a real dealer doesn't say it the same way every time: plain wording most of the time, never the same line twice in a row
+  let t = Math.random() < .55 ? V[0] : V[1 + Math.floor(Math.random() * (V.length - 1))];
+  if(t === P.lastSaid) t = V[(V.indexOf(t) + 1) % V.length];
+  P.lastSaid = t; dealerSay(t);
 }
 function buzz(p){ try{ if(store('pokerBuzz') !== '0' && navigator.vibrate) navigator.vibrate(p); }catch(e){} }
 // when it's your turn and you're in another tab, the tab title blinks
@@ -3345,6 +3359,10 @@ function onTableState(s){
     if(was && !s.result) ptoast('You cashed out ' + peso(l && l.outs.length ? l.outs[l.outs.length - 1] : was.stack + (was.pendingRebuy || 0)) + '. It’s counted for Settle up. Sit down again any time.'); }
   renderPlay();
   if(ev && ev.id !== P.lastEv){ if(P.lastEv){ try{ replayMissed(ev, P.prev, s); }catch(e){} handleEvent(ev, P.prev, s); } P.lastEv = ev.id; }
+  // someone folded the hand that would have won: a little sting once the winner has had their moment
+  { const lh = s.lastHand, sv = lh && !s.hand && lh.shouldve, first = !P.svInit; P.svInit = true; if(sv && P.svNo !== lh.no){ P.svNo = lh.no;   // not for a hand that was already over when the page opened
+    if(!first) setTimeout(function fire(){ if(P.showdown && P.showdown.no === lh.no && Date.now() < P.showdown.until){ setTimeout(fire, P.showdown.until - Date.now() + 300); return; }   // wait for the winner banner to go (the toast sits on it on phones)
+      const you = sv.seat === s.me; ptoast('😬 Should’ve won! ' + (you ? 'You' : sv.name) + ' folded ' + aHand(sv.hand) + '.'); if(store('pokerVoiceMoves') !== '0') dealerSay((you ? 'Ouch. You' : 'Ouch. ' + sv.name) + ' folded the winner.'); }, 3200); } }
   // never miss a finished hand: if the win message got overtaken by a later one, show it from the hand record
   const lh = s.lastHand;
   if(lh && P.winSeen !== lh.no){ const first = P.winSeen === undefined; P.winSeen = lh.no;
@@ -3383,11 +3401,25 @@ function seatXY(i, r){
   if(meI >= 0){ const n = m + 1; deg = 90 + (pos + 1) * 360 / n; const maxDev = 180 - 360 / n, lim = P.gl ? (innerWidth < innerHeight ? 44 : 54) : 120; if(maxDev > lim) deg = 270 + (deg - 270) * lim / maxDev; }
   else deg = 90 + pos * 360 / Math.max(m, 2);
   const a = deg * Math.PI / 180;
-  return [50 + rx * Math.cos(a), 50 + ry * Math.sin(a)];
+  // on the flat table the far seat would sit behind the lamp (or off the top on a short laptop screen): keep it on the near side of the rail
+  return [50 + rx * Math.cos(a), Math.max(!P.gl && !narrow && !r ? (innerHeight < 720 ? 17 : 13) : -99, 50 + ry * Math.sin(a))];
 }
 const betXY = i => seatXY(i, [30, 26]);
 const RW = {A:'Aces', K:'Kings', Q:'Queens', J:'Jacks', T:'Tens', 9:'Nines', 8:'Eights', 7:'Sevens', 6:'Sixes', 5:'Fives', 4:'Fours', 3:'Threes', 2:'Twos'};
 const RW1 = {A:'Ace', K:'King', Q:'Queen', J:'Jack', T:'Ten', 9:'Nine', 8:'Eight', 7:'Seven', 6:'Six', 5:'Five', 4:'Four', 3:'Three', 2:'Two'};
+// history: spell out what the winner won with ("Kyle wins ₱320 with Two pair, Kings and Nines: K♠ K♦ 9♣ 9♥ A♠")
+const aHand = n => { const l = String(n || '').toLowerCase(); return /^(two|three|four|full|flush|straight|royal)/.test(l) ? (/^(two|three|four)/.test(l) ? l : 'a ' + l) : l; };
+const sortHand = cs => { const o = 'AKQJT98765432', n = {}; cs.forEach(c => n[c[0]] = (n[c[0]] || 0) + 1); return cs.slice().sort((a, b) => n[b[0]] - n[a[0]] || o.indexOf(a[0]) - o.indexOf(b[0])); };
+const cardTxt = c => (c[0] === 'T' ? '10' : c[0]) + ({s:'♠', h:'♥', d:'♦', c:'♣'}[c[1]] || '');
+function winLine(text, s){
+  const m = /^(.+?) wins ₱([\d,]+)(?: with .+)?\.$/.exec(text); if(!m) return text;
+  const name = m[1], amt = +m[2].replace(/,/g, ''), hands = (s.history || []).slice().reverse();
+  const L = s.lastHand; if(L && !hands.some(x => x.no === L.no)){ const sh = {}; for(const i of Object.keys(L.shown || {})) if(s.seats[i]) sh[s.seats[i].name] = L.shown[i]; hands.unshift({winners:L.winners || [], shown:sh}); }   // older table server: no history, use the last hand
+  for(const hd of hands){ const w = (hd.winners || []).find(x => x.name === name && x.amount === amt); if(!w) continue;
+    if(w.hand && w.cards) return name + ' wins ₱' + amt.toLocaleString() + ' with ' + handWords(w.hand, w.cards) + ': ' + sortHand(w.cards).map(cardTxt).join(' ');
+    const sh = hd.shown && hd.shown[name]; return name + ' wins ₱' + amt.toLocaleString() + (sh ? ' (showed ' + sh.map(cardTxt).join(' ') + ')' : ', everyone folded'); }
+  return text;
+}
 function handWords(name, cards){
   if(!cards || cards.length < 5) return name;
   const ord = 'AKQJT98765432', cnt = {}; cards.forEach(c => cnt[c[0]] = (cnt[c[0]] || 0) + 1);
@@ -3972,21 +4004,33 @@ function updateRoom(s){
     P.runout = {no:lhb.no, until:Date.now() + t};
     try{ drama(t, lhb, s); }catch(e){}
   }
-  if(boardCards.length < P.boardShown) { for(const sl of slots) sl.replaceChildren(); P.boardShown = 0; }
+  // a different hand than the one on the board (back after a dropped connection): clear the old cards first
+  const bNo = h_ ? h_.no : lhb ? lhb.no : 0;
+  if(boardCards.length < P.boardShown || (bNo && P.boardNo && bNo !== P.boardNo && P.boardShown)) { for(const sl of slots) sl.replaceChildren(); P.boardShown = 0; }
+  if(bNo) P.boardNo = bNo;
+  // a new street mid-hand: the dealer pulls the bets in, burns a card, then turns the new ones over; nobody acts until they're up
+  const fresh = !!(h_ && P.prev && P.prev.hand && P.prev.hand.no === h_.no && P.prev.hand.board.length < boardCards.length && boardCards.length > P.boardShown) && !reduceMotion();
+  const BEAT = fresh ? 620 : 0;
+  if(fresh){ setTimeout(() => { try{ fly([50, 44], [36, 40], cardEl('??', 'sm burn'), 320); sfx('card'); }catch(e){} }, 300); }
+  let revealEnd = 0;
   for(let k = P.boardShown; k < boardCards.length; k++){
     // slide each card out from the deck face down, then flip it over
     // how dramatic: an all-in run-out is the most intense, then big pots on the turn and river
     const ro = !h_ && P.runout && lhb && P.runout.no === lhb.no && Date.now() < P.runout.until;
     const lvl = ro ? (k < 3 ? 1 : 2) : !h_ ? 0 : h_.allInRun || s.seats.some(x => x && x.allIn && !x.folded && x.inHand !== false) ? 2 : (h_.pot >= 15 * s.blinds.bb && k >= 3) || (k === 4 && h_.pot >= 8 * s.blinds.bb) ? 1 : 0;
-    const gap = [280, 520, 1150][lvl], flipAt = [430, 760, 1000][lvl];
-    let dl = (k - P.boardShown) * gap;
+    // a calm flop comes out as a spread: three cards slide in together and turn over one after another
+    const spread = fresh && !lvl && k < 3;
+    const gap = spread ? 150 : [280, 520, 1150][lvl], flipAt = spread ? 520 : [430, 760, 1000][lvl];
+    let dl = BEAT + (k - P.boardShown) * gap;
     if(ro){ dl = 250; for(let j = P.boardShown; j < k; j++) dl += j < 2 ? 380 : j === 2 ? 1500 : 1700; }
+    revealEnd = Math.max(revealEnd, dl + flipAt + 250);
     const c = cardEl(boardCards[k], 'dealin' + (lvl ? ' lvl' + lvl : ''));
     c.style.setProperty('--fx', (-(k + .6) * 115) + '%'); c.style.animationDelay = dl + 'ms, ' + (dl + flipAt) + 'ms' + (lvl ? ', ' + (dl + flipAt + 300) + 'ms' : ''); c.style.setProperty('--fd', (dl + flipAt) + 'ms');
     slots[k].replaceChildren(c); setTimeout(() => sfx('deal'), dl); setTimeout(() => sfx('card'), dl + flipAt + 60);
     if(lvl){ setTimeout(() => { if(P.gl && lvl === 2) try{ P.gl.cue('tense'); }catch(e){} buzz(lvl === 2 ? [40, 60, 40] : 25); sfx(lvl === 2 ? 'swell' : 'heart'); const sc = $('#pScene'); if(sc){ sc.classList.remove('suspense', 'suspense2'); void sc.offsetWidth; sc.classList.add(lvl === 2 ? 'suspense2' : 'suspense'); } }, dl); }
   }
   P.boardShown = boardCards.length;
+  if(fresh && revealEnd) P.actHold = Math.max(P.actHold || 0, Date.now() + Math.min(3000, revealEnd));
   // rabbit hunt: the cards that would have come, shown faded
   if(rab){ if(P.rabbitNo !== lhb.no){ P.rabbitNo = lhb.no; rab.forEach((c, k) => { const e = cardEl(c, 'flipin rabbit'); e.style.animationDelay = (k * 220) + 'ms'; slots[boardCards.length + k].replaceChildren(e); setTimeout(() => sfx('card'), k * 220); }); } }
   else if(P.rabbitNo){ P.rabbitNo = 0; for(let k = boardCards.length; k < 5; k++) slots[k].replaceChildren(); }
@@ -4034,7 +4078,7 @@ function updateRoom(s){
   placeLog(); const tk = $('#pTicker'); const atEnd = tk.scrollHeight - tk.scrollTop - tk.clientHeight < 30;
   const side = tk.parentNode && tk.parentNode.id === 'pScene';
   const key = (side ? 'S' : '') + s.log.length + '|' + (s.log.length ? s.log[s.log.length - 1].t : '');
-  if(tk.dataset.k !== key){ tk.dataset.k = key; const rows = s.log.map(l => h('div', {class:/ wins /.test(l.text) ? 'win' : /^Hand #/.test(l.text) ? 'hand' : /^(Flop|Turn|River):/.test(l.text) ? 'street' : '', text:l.text}));
+  if(tk.dataset.k !== key){ tk.dataset.k = key; const rows = s.log.map(l => h('div', {class:/ wins /.test(l.text) ? 'win' : /^Hand #/.test(l.text) ? 'hand' : /^(Flop|Turn|River):/.test(l.text) ? 'street' : '', text:winLine(l.text, s)}));
     tk.classList.toggle('newtop', side); tk.replaceChildren(...(side ? rows.reverse() : rows));
     const user = Date.now() - (tk._userAt || 0) < 8000;
     if(side){ if(!user || !tk.dataset.seen) tk.scrollTop = 0; tk.dataset.seen = '1'; }
@@ -4057,12 +4101,13 @@ function renderMyHand(s, sd){
   let wasAllin = false;
   if(!cards && !s.hand && P.myLast && s.lastHand && P.myLast.no === s.lastHand.no && (!P.myLast.folded || keep)){ cards = P.myLast.cards; folded = P.myLast.folded; wasAllin = P.myLast.allin; }
   const allin = !!(me && me.allIn && !folded) || wasAllin;   // nothing left to decide: show them
+  const tabled = !!(sd && s.me >= 0 && sd.shown && sd.shown[s.me] && !folded);   // at a showdown your cards are turned over for everyone, so turn them over here too
   const k = cards ? cards.join() + (folded ? 'f' : '') + (allin ? 'a' : '') : '';
   if(box.dataset.k !== k){
     box.dataset.k = k; box.replaceChildren();
     if(!cards){ box.classList.remove('has'); return; }
     box.classList.add('has');
-    const wrap = h('div', {class:'hole' + (folded ? ' faceup folded' : P.showCards || allin || !(me && me.cards && !me.folded) ? ' faceup' : ''), id:'pHole', role:'button', tabIndex:0, 'aria-label':'Your cards. Press and hold to peek.'});
+    const wrap = h('div', {class:'hole' + (folded ? ' faceup folded' : P.showCards || allin || tabled || !(me && me.cards && !me.folded) ? ' faceup' : ''), id:'pHole', role:'button', tabIndex:0, 'aria-label':'Your cards. Press and hold to peek.'});
     cards.forEach((c, i) => wrap.append(h('div', {class:'hc d' + i}, cardEl(c, 'face'), cardEl('??', 'cover'))));
     const start = e => { e.preventDefault(); try{ wrap.setPointerCapture(e.pointerId); }catch(x){} peek(true); };   // capture: the hand can shift as the read appears, keep peeking anyway
     const stop = () => peek(false);
@@ -4071,14 +4116,17 @@ function renderMyHand(s, sd){
     wrap.addEventListener('touchstart', e => { e.preventDefault(); peek(true); }, {passive:false}); wrap.addEventListener('touchend', stop); wrap.addEventListener('touchcancel', stop);
     const tog = h('button', {type:'button', class:'eye', text:P.showCards ? '🙈 Hide my cards' : '👁 Keep face up'});
     tog.addEventListener('click', () => { P.showCards = !P.showCards; store('pokerShowCards', P.showCards ? '1' : '0'); wrap.classList.toggle('faceup', P.showCards); tog.textContent = P.showCards ? '🙈 Hide my cards' : '👁 Keep face up'; });
-    const peeks = +store('pokerPeeks') || 0, hintTxt = folded ? 'Folded' : P.showCards || allin ? '' : 'Hold to peek';
+    const peeks = +store('pokerPeeks') || 0, hintTxt = folded ? 'Folded' : P.showCards || allin || tabled ? '' : 'Hold to peek';
     box.append(wrap, h('div', {class:'hole-side'}, hintTxt ? h('div', {class:'peek-hint', text:hintTxt}) : null, h('div', {class:'my-read', id:'pRead'})));
-    if(P.dealAnim || (s.hand && P.dealtNo !== s.hand.no && me && me.cards && !folded && !sd)){
+    if(!s.hand) P.dealAnim = false;   // between hands there is nothing to deal: never replay the deal (it hid your cards for a few seconds)
+    if(s.hand && (P.dealAnim || (P.dealtNo !== s.hand.no && me && me.cards && !folded && !sd))){
       // your cards arrive after the shuffle and after everyone before you
-      const n = s.seats.filter(x => x && x.inHand).length, dd = P.dealAnim && P.dealDelay ? P.dealDelay : (reduceMotion() ? 0 : 1150) + n * 2 * 95 + 150;
+      const n = s.seats.filter(x => x && x.inHand).length, dd = P.dealAnim && P.dealDelay ? P.dealDelay : (reduceMotion() ? 0 : 1150) + n * 2 * dealPer(n) + 150;
       wrap.classList.add('dealt'); wrap.style.setProperty('--dd', (dd / 1000) + 's'); P.dealAnim = false; }
     if(s.hand) P.dealtNo = s.hand.no;
   }
+  // turned over at the showdown: flip the cards you're holding instead of redrawing them
+  if(tabled && cards){ const w = $('#pHole'); if(w && !w.classList.contains('faceup')){ w.classList.add('faceup'); const ph = box.querySelector('.peek-hint'); if(ph) ph.remove(); } }
 }
 // what you're drawing to, how high it would be, and how many cards help
 function drawsFor(hole, board, made){
@@ -4143,7 +4191,10 @@ function renderActions(s){
     openSheet((d, close) => { const yes = h('button', {type:'button', class:'btn btn-red', text:'Give ' + peso(q.amount)}), no = h('button', {type:'button', class:'btn btn-ghost', text:'No thanks'});
       yes.addEventListener('click', () => { psend({t:'askreply', id:q.id, ok:true}); close(); }); no.addEventListener('click', () => { psend({t:'askreply', id:q.id, ok:false}); close(); });
       d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'🪙 ' + q.toName + ' asks for ' + peso(q.amount)}), h('p', {class:'sub', style:'margin:0', text:'If you say yes, the chips go to them now' + (s.hand ? ', from the chips you haven’t bet' : '') + ', and in Settle up they pay you back.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), h('div', {class:'btn-row', style:'margin-top:14px'}, yes, no)); }); }
-  const k2 = k + JSON.stringify(asks.map(q => q.id));
+  // while the dealer is still pitching cards, your turn waits a beat (never more than a few seconds)
+  const held = !!(o && P.actHold && P.actHold > Date.now() && P.actHold - Date.now() < 4000);
+  if(held){ clearTimeout(P.actHoldT); P.actHoldT = setTimeout(() => { P.actHold = 0; if(P.s) try{ renderActions(P.s); }catch(e){} }, P.actHold - Date.now() + 30); }
+  const k2 = k + JSON.stringify(asks.map(q => q.id)) + (held ? 'H' : '');
   if(bar.dataset.k === k2) return; bar.dataset.k = k2; bar.replaceChildren();
   if(s.taya && me){ const t = s.taya;
     if(t.seat === s.me){
@@ -4192,6 +4243,7 @@ function renderActions(s){
     return;
   }
   if(me.sitOut){ const b = h('button', {type:'button', class:'btn btn-red', text:'I’m back, deal me in'}); b.addEventListener('click', () => psend({t:'sitout', on:false})); bar.append(h('div', {class:'act-msg', text:'You’re sitting out.'}), b); return; }
+  if(o && held){ bar.classList.remove('myturn'); bar.append(h('div', {class:'act-msg soft-wait', text:(s.hand && s.hand.board.length ? 'The dealer turns the cards…' : 'Cards coming your way…')}), h('div', {class:'btn-row'}, emotes)); return; }
   if(o){
     bar.classList.add('myturn'); sfx('turn'); buzz([35, 50, 35]); turnAlert(true);
     const hint = store('pokerHints') !== '0', sub = t => hint ? h('small', {class:'ahint', text:t}) : null;
@@ -4375,7 +4427,7 @@ function renderResult(root, s, rx, closeSheet){
     P.saveErr = '';
     if(lock !== 'ok'){ P.saving = false; if(lock !== 'offline'){ P.saveErr = lock; setMsg(smsg, lock, 'err'); } save.disabled = !!(P.s && P.s.result && P.s.result.saved); save.textContent = 'Save to leaderboard'; return; }
     try{ setGroup(grp); store('pokerBoardGroup', grp); applyState(await api({action:'saveSession', session:{date:r.date || today(), note:'Online table', group:grp, players}})); P.saving = false; psend({t:'saved', id:r.id, by:store('pokerName') || ''}); P.resultStay = r.id; if(closeSheet) closeSheet(); renderAll(); location.hash = '#board'; }
-    catch(e){ P.saving = false; P.saveErr = e.message + ' Nothing was saved, try again.'; psend({t:'savelock', id:r.id, release:true}); setMsg(smsg, P.saveErr, 'err'); save.disabled = false; save.textContent = "Save to leaderboard"; }
+    catch(e){ P.saving = false; P.saveErr = (/failed to fetch|networkerror|load failed/i.test(e.message) ? 'Couldn’t reach the sheet.' : String(e.message).replace(/([^.!?])$/, '$1.')) + ' Nothing was saved, try again.'; psend({t:'savelock', id:r.id, release:true}); setMsg(smsg, P.saveErr, 'err'); save.disabled = false; save.textContent = "Save to leaderboard"; }
   });
   const copy = h('button', {type:'button', class:'btn btn-ghost', text:'Copy for Messenger'}); copy.addEventListener('click', () => copyText(settleMessage(c, r.date), copy));
   const canPark = Array.isArray(s.parked);   // newer table server: an unsaved game can wait in the lobby
@@ -4437,7 +4489,7 @@ function tonightSheet(tab){
             h('b', {class:'tn-rk', text:i === 0 && r.net > 0 ? '👑' : String(i + 1)}), h('span', {class:'tn-nm'}, h('b', {text:r.name}), h('small', {text:(r.played ? r.won + ' of ' + r.played + ' hands won' : 'no hands yet') + (r.seated ? '' : ', left')})),
             sparkSvg(r.trail), h('b', {class:'tn-net num ' + cls(r.net), text:signed(r.net)})))) : h('p', {class:'sub', text:'Nobody has cashed in yet.'}),
           S.biggestPot || S.bestHand ? h('div', {class:'tn-hi'},
-            S.biggestPot ? h('div', {class:'tn-card'}, h('span', {class:'tn-ic', text:'💰'}), h('div', null, h('small', {text:'Biggest pot so far'}), h('b', {text:S.biggestPot.name + ' took ' + peso(S.biggestPot.amount)}), h('small', {text:'Hand #' + S.biggestPot.no + (S.biggestPot.hand ? ', ' + S.biggestPot.hand.toLowerCase() : ', no showdown')}))) : null,
+            S.biggestPot ? h('div', {class:'tn-card'}, h('span', {class:'tn-ic', text:'💰'}), h('div', null, h('small', {text:'Biggest win so far'}), h('b', {text:S.biggestPot.name + ' won ' + peso(S.biggestPot.amount) + (S.biggestPot.pot != null ? ' off the table' : '')}), h('small', {text:(S.biggestPot.pot != null ? peso(S.biggestPot.pot) + ' pot, hand #' : 'Hand #') + S.biggestPot.no + (S.biggestPot.hand ? ', ' + S.biggestPot.hand.toLowerCase() : ', no showdown')}))) : null,
             S.bestHand ? h('div', {class:'tn-card'}, h('span', {class:'tn-ic', text:'🃏'}), h('div', null, h('small', {text:'Best hand so far'}), h('b', {text:S.bestHand.name + ': ' + S.bestHand.hand}), cardsRow(S.bestHand.cards))) : null) : null);
       } else if(cur === 'hands'){
         const hs = (s.history || []).slice().reverse();
@@ -4467,7 +4519,7 @@ function awardsOf(r){
   const ps = S.players.filter(x => x.played), A = [], best = (f, min = 1) => { let b = null; for(const x of ps){ const v = f(x); if(v >= min && (!b || v > b.v)) b = {x, v}; } return b; };
   const mvp = best(x => x.net); if(mvp) A.push(['👑', 'MVP', mvp.x.name, 'Up ' + peso(mvp.v) + ' on the night']);
   const mw = best(x => x.won); if(mw) A.push(['🎯', 'Most hands won', mw.x.name, mw.v + ' of ' + mw.x.played + ' hands']);
-  if(S.biggestPot) A.push(['💰', 'Biggest pot', S.biggestPot.name, peso(S.biggestPot.amount) + ' in hand #' + S.biggestPot.no]);
+  if(S.biggestPot) A.push(['💰', 'Biggest win', S.biggestPot.name, peso(S.biggestPot.amount) + (S.biggestPot.pot != null ? ' won off the table' : '') + ' in hand #' + S.biggestPot.no]);
   if(S.bestHand) A.push(['🃏', 'Best hand', S.bestHand.name, S.bestHand.hand, S.bestHand.cards]);
   const cb = best(x => x.low < 0 ? x.net - x.low : 0); if(cb && cb.v >= 50 && -cb.x.low >= 50) A.push(['🚀', 'Comeback kid', cb.x.name, 'Was down ' + peso(-cb.x.low) + ', finished ' + signed(cb.x.net)]);
   const ai = best(x => x.allinWins); if(ai) A.push(['🎲', 'All-in hero', ai.x.name, ai.v + ' all-in' + (ai.v > 1 ? 's' : '') + ' won']);
@@ -4583,6 +4635,8 @@ function fly(from, to, el, ms, delay){
   a.onfinish = () => node.remove();
 }
 const chipEl = () => h('span', {class:'fchip'}, h('i'), h('i'), h('i'));
+// a dealer pitches about six cards a second at a small table, a bit quicker round a full one
+const dealPer = n => Math.round(Math.max(105, Math.min(165, 1500 / Math.max(1, n * 2))));
 // each player's last move this round stays over their head; whoever is up shows what it costs them
 P.acts = {};
 function setAct(seat, text, cls){ P.acts[seat] = {text, cls:cls || ''}; }
@@ -4754,26 +4808,30 @@ function handleEvent(ev, prev, s){
     for(const k in P.acts) if(!/fold|all in/i.test(P.acts[k].text)) delete P.acts[k];
     { const st = ev.street, b = ev.board || []; const card = c => (c[0] === 'T' ? 'ten' : {A:'ace', K:'king', Q:'queen', J:'jack'}[c[0]] || c[0]) + ' of ' + {s:'spades', h:'hearts', d:'diamonds', c:'clubs'}[c[1]];
       { const sc = $('#pScene'); if(sc){ const bn = h('div', {class:'street-banner', text:({flop:'The flop', turn:'The turn', river:'The river'})[st] || ''}); sc.append(bn); setTimeout(() => bn.remove(), 1900); } }
-      if(st === 'flop') setTimeout(() => dealerSay('The flop. ' + b.slice(0, 3).map(card).join(', ')), 900);
-      else if(st === 'turn') setTimeout(() => dealerSay('Turn card, ' + card(b[3])), 700);
-      else if(st === 'river') setTimeout(() => dealerSay('And the river, ' + card(b[4])), 700); }
+      const pick = a => a[Math.floor(Math.random() * a.length)];
+      if(st === 'flop') setTimeout(() => dealerSay(pick(['The flop. ', 'Flop comes ', 'Here’s the flop. ']) + b.slice(0, 3).map(card).join(', ')), 1250);
+      else if(st === 'turn') setTimeout(() => dealerSay(pick(['Turn card, ', 'The turn, ', 'On the turn, ']) + card(b[3])), 1050);
+      else if(st === 'river') setTimeout(() => dealerSay(pick(['And the river, ', 'River card, ', 'Last card, ']) + card(b[4])), 1050); }
     if(!P.gl) prev.seats.forEach((x, i) => { if(x && x.bet > 0) fly(betXY(i), [50, 60], chipEl(), 380); });
     sfx('chip');
   } else if(ev.type === 'deal'){
     P.showdown = null; P.dealAnim = true; P.boardShown = 0; P.acts = {}; for(const sl of $('#pBoard').querySelectorAll(':scope > .slot')) sl.replaceChildren();
-    const players = s.seats.map((x, i) => x && x.inHand ? i : -1).filter(i => i >= 0);
+    // like a real dealer: the first card goes to the player on the button's left, then round the table, one card at a time
+    const dl0 = s.dealer >= 0 ? s.dealer : -1, players = s.seats.map((x, i) => x && x.inHand ? i : -1).filter(i => i >= 0).sort((a, b) => ((a - dl0 + 8) % 9) - ((b - dl0 + 8) % 9));
     // shuffle the deck first, then pitch the cards round the table one at a time
-    const SH = reduceMotion() ? 0 : 1150; P.dealDelay = SH + players.length * 2 * 95 + 150;
+    const SH = reduceMotion() ? 0 : 1150, PER = dealPer(players.length); P.dealDelay = SH + players.length * 2 * PER + 150;
+    if(!reduceMotion()) P.actHold = Date.now() + Math.min(3800, P.dealDelay + 250);   // the buttons wait until your cards have landed
     shuffleDeck(SH);
-    let k = 0; for(let r = 0; r < 2; r++) for(const i of players){ const d = SH + (k++) * 95; fly([50, 44], seatXY(i), cardEl('??', 'sm'), 380, d); setTimeout(() => sfx('card'), d); }
+    let k = 0; for(let r = 0; r < 2; r++) for(const i of players){ const d = SH + (k++) * PER; fly([50, 44], seatXY(i), cardEl('??', 'sm'), 380, d); setTimeout(() => sfx('card'), d); }
     setTimeout(() => sfx('deal'), SH);
     updateRoom(s);
   } else if(ev.type === 'win'){
     const lh = s.lastHand || {};
     P.showdown = {no:lh.no, until:Date.now() + (ev.late && s.hand ? 3500 : 5500), shown:lh.shown || {}, winners:ev.winners || [], board:lh.board || [], best:ev.showdown && ev.winners && ev.winners[0] ? ev.winners[0].cards || [] : []};
     if(!P.gl) (ev.winners || []).forEach((w, n) => { for(let c = 0; c < 5; c++) fly([50, 58], seatXY(w.seat), chipEl(), 600, 350 + c * 60 + n * 200); });
-    setTimeout(() => sfx('win'), 300); flash('win');
-    { const ws = ev.winners || []; if(ws.length > 1) dealerSay('Split pot!'); else if(ws[0]) dealerSay((ws[0].seat === s.me ? 'You win' : ws[0].name + ' wins') + ' ' + ws[0].amount + ' pesos' + (ws[0].hand ? ', with ' + ws[0].hand.toLowerCase() : '')); }
+    setTimeout(() => sfx('win'), 300); setTimeout(() => sfx('chip'), 950); flash('win');
+    { const ws = ev.winners || []; if(ws.length > 1) dealerSay('Split pot!'); else if(ws[0]){ const w = ws[0], hd = w.hand ? ', with ' + w.hand.toLowerCase() : '';
+      dealerSay(w.seat === s.me ? (Math.random() < .5 ? 'You win ' + w.amount + ' pesos' + hd : 'Pot’s yours, ' + w.amount + hd) : Math.random() < .6 ? w.name + ' wins ' + w.amount + ' pesos' + hd : (w.hand ? w.name + ' takes it' + hd : 'Pot to ' + w.name + ', ' + w.amount)); } }
     if(s.me >= 0 && (ev.winners || []).some(w => w.seat === s.me)){ setTimeout(() => confetti(true), 500); buzz([60, 40, 60, 40, 120]); }
     try{ celebrate(ev, prev, s); }catch(e){}
     updateRoom(s); setTimeout(() => { if(P.s && !P.s.hand) updateRoom(P.s); }, 5300);
@@ -5715,7 +5773,7 @@ function makeGL(T, host){
   }
   const deckPos = () => new T.Vector3(0, TY + .25, -RZ * .2);
   function setBoard(cards, best, instant){
-    if(cards.length < board.length){ board.forEach(m => scene.remove(m)); board = []; }
+    if(cards.length < board.length || board.some((m, k) => m.userData.c !== cards[k])){ board.forEach(m => scene.remove(m)); board = []; }   // a different hand (back after a dropped connection): clear the old cards
     const first = board.length;
     for(let k = first; k < cards.length; k++){
       const m = makeCard(cards[k]); m.userData.c = cards[k]; scene.add(m); board.push(m);
