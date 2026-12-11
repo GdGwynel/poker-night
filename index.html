@@ -2998,7 +2998,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796990470';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796990480';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3826,7 +3826,13 @@ function renderLobby(root, s){
   const oldIn = $('#pName'), hadFocus = !!oldIn && document.activeElement === oldIn, caret = hadFocus ? oldIn.selectionStart : null;
   const nameIn = h('input', {id:'pName', maxLength:20, placeholder:'Your name', list:'knownPlayers', autocomplete:'off'}); nameIn.value = name;
   nameIn.addEventListener('input', () => { P.lobbyDraft = nameIn.value; });
-  const regulars = standings(S.sessions).filter(p => p.games >= 2).map(p => p.name).filter(n => !names.some(x => key(x) === key(n))).slice(0, 12);
+  // which group tonight's game is for: picks the regulars shown below and where the results get saved
+  const groups = allGroups(), online = groups.find(g => key(g) === 'online');
+  let grpSel = store('pokerPlayGroup'); if(!grpSel || !groups.some(g => key(g) === key(grpSel))) grpSel = online || currentGroup();
+  const grpBox = groups.length > 1 ? h('div', {class:'chips grpchips', role:'group', 'aria-label':'Group'}, ...groups.map(g => { const b = h('button', {type:'button', class:'chipbtn', text:g, 'aria-pressed':String(key(g) === key(grpSel))});
+    b.addEventListener('click', () => { store('pokerPlayGroup', g); P.resultGrp = g; renderLobby(root, s); }); return b; })) : null;
+  const inGrp = S.sessions.filter(x => key(groupOf(x)) === key(grpSel));
+  const regulars = standings(inGrp).filter(p => p.games >= (inGrp.length >= 4 ? 2 : 1)).map(p => p.name).filter(n => !names.some(x => key(x) === key(n))).slice(0, 12);
   const chipsBox = h('div', {class:'chips'});
   for(const n of regulars){ const b = h('button', {type:'button', class:'chipbtn', text:n, 'aria-pressed':String(key(n) === key(name))}); b.addEventListener('click', () => { nameIn.value = n; P.lobbyDraft = n; chipsBox.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); }); chipsBox.append(b); }
   const buyBox = h('div', {class:'chips buyrow'});
@@ -3870,6 +3876,7 @@ function renderLobby(root, s){
     h('div', {class:'lobby-head'}, h('div', null, h('h2', {text:'The online table'}), h('p', {class:'sub', style:'margin:0', text:'Real cards, live with your friends. Same money flow as Settle up: cash in, rebuy when you’re out, cash out when you leave.'})),
       h('span', {class:'conn ' + (P.open ? 'on' : 'off'), text:P.open ? 'Table open' : 'Connecting…'})),
     mini, h('p', {class:'lobby-line' + (names.length ? ' live' : ''), text:line}), back, lobbyInfo(s), left, lobbyGames(s),
+    grpBox ? h('h3', {text:'Which group?'}) : null, grpBox,
     h('h3', {text:'Who are you?'}), regulars.length ? chipsBox : null, h('div', {style:'max-width:320px; margin-top:8px'}, nameIn),
     h('h3', {text:'Pick your character'}), characterPicker(),
     h('h3', {text:'Cash in'}), buyBox,
@@ -4471,7 +4478,7 @@ function renderResult(root, s, rx, closeSheet){
   // other players coming and going re-send the state: don't rebuild (that reset the group picker and wiped errors)
   const rk = r.id + '|' + !!r.saved + '|' + (r.lock ? r.lock.by : '') + '|' + (P.saveErr || '');
   if(!inSheet){ if(!r.saved) P.resultSeen = r.id; if(P.resultKey === rk && root.querySelector('.gameover')) return; P.resultKey = rk; }
-  if(P.resultGrpFor !== r.id){ P.resultGrpFor = r.id; P.resultGrp = null; P.saveErr = ''; }
+  if(P.resultGrpFor !== r.id){ P.resultGrpFor = r.id; P.resultGrp = store('pokerPlayGroup') || null; P.saveErr = ''; }
   const c = compute(players);
   let grp = P.resultGrp || 'Online';
   const gsel = groupPicker('playGroup', P.resultGrp || (allGroups().some(g => key(g) === 'online') ? allGroups().find(g => key(g) === 'online') : (extraGroup('Online'), 'Online')), g => { grp = g; P.resultGrp = g; });
