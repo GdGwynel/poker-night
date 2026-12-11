@@ -409,6 +409,7 @@
   .more-row{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) auto; gap:6px; align-items:end}
   .more-row label{font-size:.78rem}
   .addp{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:16px; max-width:460px}
+  .grpchips .grp-new{border-style:dashed}
   .suggest{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
   .suggest button{border:1.5px dashed var(--line); background:transparent; border-radius:999px; padding:5px 12px; font-weight:700; cursor:pointer; color:var(--ink)}
   .suggest button:hover{border-color:var(--ink-2)}
@@ -2592,6 +2593,21 @@ function jumpBtn(label, sel, open, before){
   return b;
 }
 // ===== Bottom sheets with a built-in number pad (no phone keyboard) =====
+// add several bots at once (practice tables only): a quick picker, then one request every quarter second
+function botsSheet(){
+  const free = () => P.s ? P.s.seats.filter(x => !x).length : 8;
+  openSheet((d, close) => {
+    const add = n => { n = Math.min(n, free()); if(n <= 0){ ptoast('The table is full.'); return; } close(); for(let i = 0; i < n; i++) setTimeout(() => psend({t:'addbot'}), i * 250); ptoast(n === 1 ? 'Adding a bot…' : 'Adding ' + n + ' bots…'); };
+    const pick = h('div', {class:'chips', style:'justify-content:center; margin:14px 0 6px'});
+    for(const n of [1, 2, 3, 5]){ const b = h('button', {type:'button', class:'chipbtn', text:'+' + n, disabled:n > free()}); b.addEventListener('click', () => add(n)); pick.append(b); }
+    const fill = h('button', {type:'button', class:'btn btn-red', style:'width:100%; margin-top:8px', text:'Fill the table (' + free() + ' seat' + (free() === 1 ? '' : 's') + ')', disabled:free() <= 0}); fill.addEventListener('click', () => add(free()));
+    const rm = h('button', {type:'button', class:'btn btn-ghost', style:'width:100%; margin-top:8px', text:'Remove all bots'});
+    rm.addEventListener('click', () => { const bots = P.s ? P.s.seats.map((x, i) => x && x.bot ? i : -1).filter(i => i >= 0) : []; close(); bots.forEach((i, k) => setTimeout(() => psend({t:'kickbot', seat:i}), k * 200)); if(bots.length) ptoast('Removing ' + bots.length + ' bot' + (bots.length > 1 ? 's' : '') + '.'); });
+    rm.hidden = !(P.s && P.s.seats.some(x => x && x.bot));
+    d.append(h('h3', {text:'🤖 Add bots', style:'margin:0'}), h('p', {class:'sub', style:'margin:4px 0 0', text:'Practice opponents. ' + free() + ' free seat' + (free() === 1 ? '' : 's') + '.'}), pick, fill, rm,
+      h('button', {type:'button', class:'btn btn-ghost', style:'width:100%; margin-top:8px', text:'Close', onclick:close}));
+  });
+}
 function openSheet(build){
   const d = h('dialog', {class:'sheet'});
   const close = () => { d.close(); d.remove(); };
@@ -3001,7 +3017,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796990600';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796990700';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3765,7 +3781,7 @@ function settingsSheet(){
         act('❓', 'How to play', 'A one-minute walkthrough', () => { close(); store('pokerCoached', '0'); coach(); }),
         act('🏆', 'Which hands win', 'Hand rankings with examples', () => { close(); rankingsSheet(); }),
         act('📒', 'Session and blinds', 'Who’s in for how much, change blinds, finish the game', () => { close(); sessionSheet(); }),
-        act('🤖', 'Add a bot', 'Practice tables only', () => { psend({t:'addbot'}); close(); }, tableRoom() === 'main')),
+        act('🤖', 'Add bots', 'Practice tables only: one, a few, or fill the table', () => { close(); botsSheet(); }, tableRoom() === 'main')),
       h('p', {class:'set-foot', text:'Tip: tap a bot’s name tag to remove it.'}));
   });
 }
@@ -3849,8 +3865,12 @@ function renderLobby(root, s){
   // which group tonight's game is for: picks the regulars shown below and where the results get saved
   const groups = allGroups(), online = groups.find(g => key(g) === 'online');
   let grpSel = store('pokerPlayGroup'); if(!grpSel || !groups.some(g => key(g) === key(grpSel))) grpSel = online || currentGroup();
-  const grpBox = groups.length > 1 ? h('div', {class:'chips grpchips', role:'group', 'aria-label':'Group'}, ...groups.map(g => { const b = h('button', {type:'button', class:'chipbtn', text:g, 'aria-pressed':String(key(g) === key(grpSel))});
-    b.addEventListener('click', () => { store('pokerPlayGroup', g); P.resultGrp = g; renderLobby(root, s); }); return b; })) : null;
+  const newGrp = h('button', {type:'button', class:'chipbtn grp-new', text:'+ New group'});
+  newGrp.addEventListener('click', async () => {
+    const g = (String(await inputBox('New group', 'Games for this group get their own leaderboard, separate from ' + DEFAULT_GROUP + '.', 'e.g. Office friends', 'Create group') || '').trim().replace(/\s+/g, ' ')).slice(0, 30); if(!g) return;
+    extraGroup(g); const name = allGroups().find(x => key(x) === key(g)) || g; store('pokerPlayGroup', name); P.resultGrp = name; renderLobby(root, s); ptoast('Group "' + name + '" is ready. Tonight\u2019s results will be saved there.'); });
+  const grpBox = h('div', {class:'chips grpchips', role:'group', 'aria-label':'Group'}, ...groups.map(g => { const b = h('button', {type:'button', class:'chipbtn', text:g, 'aria-pressed':String(key(g) === key(grpSel))});
+    b.addEventListener('click', () => { store('pokerPlayGroup', g); P.resultGrp = g; renderLobby(root, s); }); return b; }), newGrp);
   const inGrp = S.sessions.filter(x => key(groupOf(x)) === key(grpSel));
   const regulars = standings(inGrp).filter(p => p.games >= (inGrp.length >= 4 ? 2 : 1)).map(p => p.name).filter(n => !names.some(x => key(x) === key(n))).slice(0, 12);
   const chipsBox = h('div', {class:'chips'});
@@ -3915,7 +3935,7 @@ function buildRoom(root){
   const tonB = h('button', {type:'button', class:'rbtn tn-btn', id:'pTonight', 'aria-label':'Tonight: standings, hands and awards', title:'Tonight: standings, hand history, ghost scores', text:'📊'}); tonB.addEventListener('click', () => tonightSheet());
   const mus = h('button', {type:'button', class:'rbtn' + (P.music ? ' on' : ''), id:'pMusic', title:'Lounge music', text:P.music ? '🎵 Music on' : '🎵 Music'}); mus.addEventListener('click', () => setMusic(!P.music));
   const dice = h('button', {type:'button', class:'rbtn', id:'pLook', text:'🎲', title:'Get a new random look', 'aria-label':'Get a new random look'}); dice.addEventListener('click', () => { if(psend({t:'look'})) ptoast('New look! Everyone sees your new character.'); });
-  const botB = h('button', {type:'button', class:'rbtn', id:'pBot', text:'🤖 Add bot', title:'Add a practice bot (test tables only)'}); botB.addEventListener('click', () => psend({t:'addbot'}));
+  const botB = h('button', {type:'button', class:'rbtn', id:'pBot', text:'🤖 Add bots', title:'Add practice bots (test tables only)'}); botB.addEventListener('click', () => botsSheet());
   botB.hidden = tableRoom() === 'main';
   const fs = h('button', {type:'button', class:'rbtn', id:'pFull', title:'Full screen', 'aria-label':'Full screen', text:'⛶'});
   const endB = h('button', {type:'button', class:'rbtn gear', id:'pEnd', 'aria-label':'End session', title:'End session', text:'🏁'}); endB.addEventListener('click', () => endSession());
