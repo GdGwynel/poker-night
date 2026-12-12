@@ -3050,7 +3050,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991200';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991250';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3831,6 +3831,7 @@ function settingsSheet(){
         sw('🙈', 'See my cards after I fold', 'Faded, only you can see them, until the next deal', store('pokerKeepFolded') !== '0', on => { store('pokerKeepFolded', on ? '1' : '0'); const b = $('#pHand'); if(b) b.dataset.k = ''; if(P.s) renderMyHand(P.s, P.showdown && Date.now() < P.showdown.until ? P.showdown : null); }),
         sw('🐢', 'Reduce motion', 'Turns off dealing and table animations', reduceMotion(), on => { store('pokerCalm', on ? '1' : '0'); document.documentElement.classList.toggle('calm', on); }),
         sw('🎓', 'Beginner hints', 'Explains each button and why it’s your turn', store('pokerHints') !== '0', on => { store('pokerHints', on ? '1' : '0'); const b = $('#pAct'); if(b) b.dataset.k = ''; if(P.s) renderActions(P.s); }),
+        sw('🔋', 'Battery saver', 'Lighter 3D table so phones stay cool and keep charging. On by default on phones', saverOn(), on => { store('pokerSaver', on ? '1' : '0'); P.saver = on; if(P.gl && P.gl.saver) P.gl.saver(); }),
         sw('🎙️', 'Clean up mic noise', 'Cuts hiss and static when you’re not talking. Turn your mic off and on to apply', store('pokerMicClean') !== '0', on => store('pokerMicClean', on ? '1' : '0')),
         sw('🎲', 'Games when folded', 'Who wins?, stacker, 21, chip catch and snake while you wait', store('pokerMini') !== '0', on => { store('pokerMini', on ? '1' : '0'); if(P.s) miniGame(P.s); }),
         sw('🃏', 'Four-colour deck', 'Clubs green and diamonds yellow, like pro poker', store('pokerFour') === '1', on => { store('pokerFour', on ? '1' : '0'); document.documentElement.classList.toggle('four', on); }),
@@ -5701,10 +5702,14 @@ function avatarKit(T, {col, hash, M}){
   return {makeAvatar, MOODS, SKIN, soft, handGeo};
 }
 
+// battery saver: on by default on phones and tablets. The 3D table draws at about 25 frames a second instead of 60,
+// at a lower resolution, and refreshes shadows less often, so phones run cooler and can charge while playing
+function saverOn(){ if(P.saver === undefined){ const v = store('pokerSaver'); P.saver = v ? v === '1' : matchMedia('(pointer:coarse)').matches; } return P.saver; }
 function makeGL(T, host){
   const mobile = matchMedia('(pointer:coarse)').matches;
-  const R = new T.WebGLRenderer({antialias:true, powerPreference:'high-performance'});
-  R.setPixelRatio(Math.min(devicePixelRatio || 1, mobile ? 1.75 : 2));
+  const R = new T.WebGLRenderer({antialias:!saverOn(), powerPreference:saverOn() ? 'low-power' : 'high-performance'});
+  const dprFor = () => Math.min(devicePixelRatio || 1, saverOn() ? 1.25 : mobile ? 1.75 : 2);
+  R.setPixelRatio(dprFor());
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap;
   R.outputColorSpace = T.SRGBColorSpace; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.02;
   const cv = R.domElement; cv.className = 'gl-canvas'; cv.setAttribute('aria-hidden', 'true'); host.prepend(cv);
@@ -6451,7 +6456,7 @@ function makeGL(T, host){
   }
 
   // ---------- frame loop ----------
-  const v3 = new T.Vector3(); let raf = 0, alive = true, prevT = performance.now();
+  const v3 = new T.Vector3(); let raf = 0, alive = true, prevT = performance.now(), drawn = 0;
   function project(x, y, z){ v3.set(x, y, z).project(cam); return [(v3.x * .5 + .5) * W, (-v3.y * .5 + .5) * H, v3.z < 1 && v3.z > -1]; }
   function place(el, x, y, z){ const [px, py, ok] = project(x, y, z); el.style.left = px + 'px'; el.style.top = py + 'px'; el.style.visibility = ok ? '' : 'hidden'; }
   function frame(t){
@@ -6459,6 +6464,8 @@ function makeGL(T, host){
     raf = requestAnimationFrame(frame);
     if(!cv.isConnected){ dispose(); return; }
     if(document.hidden || $('#view-play').hidden) return;
+    const sv = saverOn(); if(sv && t - prevT < 38) return;
+    drawn++; R.shadowMap.autoUpdate = !sv; if(sv && drawn % 4 === 0) R.shadowMap.needsUpdate = true;
     const dt = Math.min(.05, (t - prevT) / 1000); prevT = t;
     stepChips(t, dt); stepAmbient(t, dt); stepGhosts(t);
     for(const i in stackHold) if(stackHold[i] && t > stackHold[i]){ stackHold[i] = 0; applyStack(i); }
@@ -6511,7 +6518,7 @@ function makeGL(T, host){
   }
   resize();
   const ghostXY = id => { const gh = ghosts[id]; if(!gh || !gh.g.visible) return null; const [x, y, ok] = project(gh.g.position.x, gh.g.position.y + .32, gh.g.position.z); return ok && x > 0 && x < W && y > 0 && y < H ? [x, y] : null; };
-  return {canvas:cv, sync, fly, peek, enter, dispose, react, cue, setGhosts, face, ghostXY, mood:i => avs[i] && avs[i].mood, debug:() => ({W, H, portrait, avs:Object.keys(avs).length, board:board.length, calls:R.info.render.calls})};
+  return {canvas:cv, saver:() => { R.setPixelRatio(dprFor()); resize(); R.shadowMap.needsUpdate = true; }, sync, fly, peek, enter, dispose, react, cue, setGhosts, face, ghostXY, mood:i => avs[i] && avs[i].mood, debug:() => ({W, H, portrait, avs:Object.keys(avs).length, board:board.length, calls:R.info.render.calls})};
 }
 
 // ===== Routing & boot =====
