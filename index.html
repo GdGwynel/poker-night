@@ -760,6 +760,7 @@
   .pc .big{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-family:serif; font-size:58cqw; line-height:1}
   .pc.face-court .big{font-size:30cqw; white-space:nowrap; padding:6cqw 8cqw; border:1.5cqw solid currentColor; border-radius:6cqw; opacity:.92}
   .pc.red{color:#C8102E} .pc.blk{color:#1B1A1F}
+  .four .pc.su-c{color:#13804A} .four .pc.su-d{color:#D69A00}
   .pc.back{background:repeating-linear-gradient(45deg, rgba(255,255,255,.22) 0 1.5px, transparent 1.5px 6px), repeating-linear-gradient(-45deg, rgba(255,255,255,.22) 0 1.5px, transparent 1.5px 6px), #9E1A2D; border:2px solid #fff}
   .pc.sm{width:30px}
   .pboard .pc{width:100%}
@@ -3017,7 +3018,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796990900';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796990950';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3069,6 +3070,7 @@ function turnAlert(on){
 document.addEventListener('visibilitychange', () => { if(!document.hidden && turnTitle){ clearInterval(turnTitle.id); document.title = turnTitle.base; turnTitle = null; } });
 document.documentElement.classList.toggle('calm', reduceMotion());
 const SUIT = {s:'♠', h:'♥', d:'♦', c:'♣'};
+try{ if(localStorage.getItem('pokerFour') === '1') document.documentElement.classList.add('four'); }catch(e){}
 const avColor = n => { let x = 2166136261; for(const ch of key(n)) x = Math.imul(x ^ ch.charCodeAt(0), 16777619) >>> 0; return 'hsl(' + (x % 360) + ' 58% 40%)'; };
 const initials = n => n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 
@@ -3483,7 +3485,7 @@ function cardEl(c, cls){
   const el = h('div', {class:'pc ' + (cls || '')});
   if(!c || c === '??'){ el.classList.add('back'); return el; }
   el.dataset.c = c;
-  const r = c[0] === 'T' ? '10' : c[0]; const su = c[1]; el.classList.add(su === 'h' || su === 'd' ? 'red' : 'blk');
+  const r = c[0] === 'T' ? '10' : c[0]; const su = c[1]; el.classList.add(su === 'h' || su === 'd' ? 'red' : 'blk', 'su-' + su);
   const idx = () => h('span', {class:'idx'}, h('span', {class:'r', text:r}), h('span', {class:'su', text:SUIT[su]}));
   const b = idx(); b.classList.add('b');
   el.append(idx(), h('span', {class:'big', text:'JQK'.includes(c[0]) ? c[0] + SUIT[su] : SUIT[su]}), b);
@@ -3769,6 +3771,7 @@ function settingsSheet(){
         sw('🙈', 'See my cards after I fold', 'Faded, only you can see them, until the next deal', store('pokerKeepFolded') !== '0', on => { store('pokerKeepFolded', on ? '1' : '0'); const b = $('#pHand'); if(b) b.dataset.k = ''; if(P.s) renderMyHand(P.s, P.showdown && Date.now() < P.showdown.until ? P.showdown : null); }),
         sw('🐢', 'Reduce motion', 'Turns off dealing and table animations', reduceMotion(), on => { store('pokerCalm', on ? '1' : '0'); document.documentElement.classList.toggle('calm', on); }),
         sw('🎓', 'Beginner hints', 'Explains each button and why it’s your turn', store('pokerHints') !== '0', on => { store('pokerHints', on ? '1' : '0'); const b = $('#pAct'); if(b) b.dataset.k = ''; if(P.s) renderActions(P.s); }),
+        sw('🃏', 'Four-colour deck', 'Clubs green and diamonds yellow, like pro poker', store('pokerFour') === '1', on => { store('pokerFour', on ? '1' : '0'); document.documentElement.classList.toggle('four', on); }),
         sw('💡', 'Suggested move', 'A tip on your turn: your chance to win vs the price to call', store('pokerSuggest') === '1', on => { store('pokerSuggest', on ? '1' : '0'); if(P.s){ const b = $('#pAct'); if(b) b.dataset.k = ''; renderActions(P.s); } }),
         sw('🧠', 'Show what I have', 'Names your best hand while you look at your cards', store('pokerRead') !== '0', on => { store('pokerRead', on ? '1' : '0'); updateRead(P.s); }),
         sw('👁', 'Keep my cards face up', 'Off: press and hold to peek', P.showCards, on => { P.showCards = on; store('pokerShowCards', on ? '1' : '0'); const w = $('#pHole'); if(w) w.classList.toggle('faceup', on); })),
@@ -5651,11 +5654,12 @@ function makeGL(T, host){
   const faceCache = {};
   const SUITC = {s:'♠', h:'♥', d:'♦', c:'♣'};
   function faceTex(c){
+    if(faceCache.__four !== store('pokerFour')){ for(const k in faceCache) delete faceCache[k]; faceCache.__four = store('pokerFour'); }
     if(faceCache[c]) return faceCache[c];
-    const r = c[0] === 'T' ? '10' : c[0], su = SUITC[c[1]], red = c[1] === 'h' || c[1] === 'd';
+    const r = c[0] === 'T' ? '10' : c[0], su = SUITC[c[1]], red = c[1] === 'h' || c[1] === 'd', four = store('pokerFour') === '1', ink = four && c[1] === 'c' ? '#13804A' : four && c[1] === 'd' ? '#D69A00' : red ? '#C8102E' : '#16151A';
     return faceCache[c] = canvasTex(512, 716, (g, w, h) => {
       g.clearRect(0, 0, w, h); rrect(g, 4, 4, w - 8, h - 8, 40); g.fillStyle = '#FBFAF6'; g.fill(); g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 4; g.stroke();
-      g.fillStyle = red ? '#C8102E' : '#16151A'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
       const corner = () => { g.font = '800 ' + (r === '10' ? 150 : 180) + 'px ' + DISPLAY; g.fillText(r, 118, 128); g.font = '130px serif'; g.fillText(su, 118, 262); };
       corner(); g.save(); g.translate(w, h); g.rotate(Math.PI); corner(); g.restore();
       if('JQK'.includes(c[0])){ g.lineWidth = 8; g.strokeStyle = g.fillStyle; rrect(g, 120, 200, w - 240, h - 400, 26); g.stroke(); g.font = '800 170px ' + DISPLAY; g.fillText(c[0], w / 2, h / 2 - 50); g.font = '130px serif'; g.fillText(su, w / 2, h / 2 + 90); }
