@@ -662,6 +662,11 @@
   .layer .seat, .layer .bet{pointer-events:auto}
   .pboard{position:absolute; left:50%; top:44%; transform:translate(-50%,-50%); display:flex; gap:clamp(3px,.8vw,8px)}
   .pboard .slot{width:clamp(44px,9vw,78px); aspect-ratio:5/7; border-radius:6px; border:1.5px dashed rgba(255,255,255,.12)}
+  /* 2D: the board cards stand up off the tilted felt so they read face-on instead of squashed flat */
+  .pboard .slot{width:clamp(48px,9.6vw,100px); transform-origin:50% 100%; transform:rotateX(calc(-.78 * var(--tilt)))}
+  .pboard .slot .pc{box-shadow:0 6px 14px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.12)}
+  .pboard .slot .pc .idx .r{font-size:30cqw} .pboard .slot .pc .idx .su{font-size:23cqw}
+  .gl .pboard .slot{transform:none}
   .room .pot{position:absolute; left:50%; top:64%; transform-origin:50% 100%; transform:translate(-50%,-100%) rotateX(calc(-1 * var(--tilt))); display:flex; align-items:center; gap:8px; background:rgba(0,0,0,.35); color:var(--paper); border-radius:999px; padding:4px 12px 4px 6px; font-size:.9rem; white-space:nowrap}
   .room .pot .stack{width:22px; height:22px; border-radius:50%; background:#D9A93A; border:2px dashed #fff; box-shadow:0 calc(var(--n,1) * -2px) 0 -2px #C8102E, 0 calc(var(--n,1) * -4px) 0 -2px #1F5FA8}
   .center-msg{position:absolute; left:50%; top:46%; transform:translate(-50%,-50%) scale(.9); opacity:0; pointer-events:none; text-align:center; transition:opacity .3s, transform .3s; z-index:3}
@@ -3050,7 +3055,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991300';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991350';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
