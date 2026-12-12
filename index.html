@@ -685,6 +685,8 @@
   .seat .plate{margin-top:-6px; background:rgba(20,18,22,.9); color:var(--paper); border-radius:10px; padding:3px 8px 4px; text-align:center; min-width:76px; box-shadow:0 4px 10px rgba(0,0,0,.4); position:relative; z-index:1}
   .seat .nm{font-weight:800; font-size:.8rem; max-width:84px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
   .seat .stk{font-size:.78rem; color:var(--gold-l); font-weight:700}
+  .inp{font-size:.64rem; font-weight:700; opacity:.72; white-space:nowrap; line-height:1.15}
+  .seat.me .inp,.mebar .inp{opacity:.65}
   .seat.me .plate{background:var(--paper); color:var(--ink)} .seat.me .stk{color:#8A5D00}
   .fp .seat.me{visibility:hidden}
   /* a tilted seat clips whatever sticks out above its box, so give it headroom */
@@ -3047,7 +3049,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991050';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991100';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -4026,6 +4028,7 @@ function updateRoom(s){
   const mb = (P.meEl || $('#pMe')), mx = me >= 0 ? s.seats[me] : null; mb.hidden = !mx;
   if(mx){ mb.querySelector('.av').style.setProperty('--c', avColor(mx.name)); mb.querySelector('.ini').textContent = initials(mx.name); mb.querySelector('.nm').textContent = mx.name;
     mb.querySelector('.stk').textContent = peso(mx.stack) + (mx.pendingRebuy ? ' +' + mx.pendingRebuy : '');
+    inPotLine(mb.querySelector('.stk').parentNode, s, mx);
     const mr = seatRole(s, me), mt = mb.querySelector('.tag');
     mt.textContent = mx.sitOut ? 'Sitting out' : mx.allIn ? 'ALL IN' : mr.text; mt.dataset.role = mx.sitOut ? 'off' : mx.allIn ? 'allin' : mr.kind;
     mb.classList.toggle('turn', !!(h_ && h_.toAct === me)); }
@@ -4055,6 +4058,7 @@ function updateRoom(s){
     el.classList.toggle('busted', x.stack === 0 && !x.inHand && !x.pendingRebuy);
     el.classList.toggle('winner', !!(sd && sd.winners.some(w => w.seat === i)));
     el.querySelector('.stk').textContent = peso(x.stack) + (x.pendingRebuy ? ' +' + x.pendingRebuy : '');
+    inPotLine(el.querySelector('.plate'), s, x);
     const tg = el.querySelector('.tag'), role = seatRole(s, i);
     const fo = !!(s.hand && x.folded);   // folded stays on the tag until the hand is over
     tg.textContent = x.allIn ? 'ALL IN' : fo ? 'Folded' : !x.connected ? 'away' : x.sitOut ? 'sitting out' : x.stack === 0 && !x.inHand ? 'out of chips' : role.text;
@@ -4723,6 +4727,14 @@ function liveStandings(s){
 }
 function cardsRow(cs, cl){ return h('span', {class:'tn-cards'}, (cs || []).map(c => cardEl(c, 'sm ' + (cl || '')))); }
 function handLine(x){ const w = (x.winners || []); return w.map(z => z.name + ' won ' + peso(z.amount) + (z.hand ? ' with ' + z.hand.toLowerCase() : '')).join(', ') || 'Split'; }
+// how much a player has put in the pot so far this hand (all streets)
+function inPotLine(host, s, x){
+  if(!host) return; let el = host.querySelector(':scope > .inp');
+  const n = s.hand && x.inHand ? (x.inPot || 0) : 0;
+  if(!n){ if(el) el.remove(); return; }
+  if(!el){ el = h('div', {class:'inp num'}); host.append(el); }
+  const t = 'in pot ' + peso(n); if(el.textContent !== t) el.textContent = t;
+}
 function tonightBtn(s){   // the 📊 button shows how you're doing tonight at a glance
   const tb = $('#pTonight'); if(!tb) return; const me = s.me, mx0 = me >= 0 ? s.seats[me] : null, l0 = mx0 && (s.ledger || []).find(x => key(x.name) === key(mx0.name)), n0 = l0 ? mx0.stack + mx0.pendingRebuy + sum(l0.outs) - sum(l0.ins) + sum(l0.gave || []) - sum(l0.got || []) : null;
   const want = '📊' + (n0 != null && n0 !== 0 ? ' ' + signed(n0) : ''); if(tb.textContent !== want){ tb.textContent = want; tb.className = 'rbtn tn-btn ' + (n0 > 0 ? 'up' : n0 < 0 ? 'down' : ''); }
