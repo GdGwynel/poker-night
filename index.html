@@ -760,24 +760,35 @@
   .pc .big{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-family:serif; font-size:58cqw; line-height:1}
   .pc.face-court .big{font-size:30cqw; white-space:nowrap; padding:6cqw 8cqw; border:1.5cqw solid currentColor; border-radius:6cqw; opacity:.92}
   .pc.red{color:#C8102E} .pc.blk{color:#1B1A1F}
-  /* minigame while you're folded: higher or lower */
-  .hilo{position:fixed; right:16px; bottom:calc(var(--hilo-b, 168px) + env(safe-area-inset-bottom)); z-index:65; width:236px; padding:12px 14px 14px; border-radius:18px; background:rgba(20,10,14,.88); color:#F6EEE4; box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); transition:opacity .25s, transform .25s}
-  .hilo[hidden]{display:block; opacity:0; transform:translateY(12px); pointer-events:none}
-  .hilo .mh{display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:.92rem}
-  .hilo .mh button{background:none; border:0; color:inherit; opacity:.6; font-size:1.1rem; cursor:pointer; padding:0 2px}
-  .hilo .ms{font-size:.78rem; opacity:.75; margin:2px 0 10px}
-  .hilo .mc{display:flex; gap:10px; justify-content:center; align-items:center; min-height:84px}
-  .hilo .mc .pc{width:56px}
-  .hilo .mc .pc.nx{animation:miniIn .35s ease-out}
-  @keyframes miniIn{from{transform:rotateY(90deg) translateY(-6px); opacity:.2}}
-  .hilo .mr{display:flex; gap:8px; margin-top:10px}
-  .hilo .mr button{flex:1; padding:9px 0; border-radius:12px; border:0; font-weight:800; font-size:.92rem; cursor:pointer; color:#fff}
-  .hilo .mr .hi{background:#1E7A49} .hilo .mr .lo{background:#9E1A2D}
-  .hilo .mr button:disabled{opacity:.45; cursor:default}
-  .hilo .mm{text-align:center; font-size:.82rem; min-height:1.2em; margin-top:8px; font-weight:700}
-  .hilo .mm.win{color:#7FE0A8} .hilo .mm.lose{color:#FF8A96}
-  @media (max-width:640px){ .hilo{right:8px; width:196px; --hilo-b:128px; padding:10px 12px} .hilo .mc .pc{width:46px} }
-  @media (prefers-reduced-motion:reduce){ .hilo .mc .pc.nx{animation:none} }
+  /* minigames while you're folded: a small pill that opens a compact panel */
+  .mg{position:fixed; right:14px; bottom:calc(var(--mg-b, 168px) + env(safe-area-inset-bottom)); z-index:65; display:flex; flex-direction:column; align-items:flex-end; gap:8px; font-size:.86rem; color:#F6EEE4}
+  .mg[hidden]{display:none}
+  .mg-pill{display:flex; align-items:center; gap:6px; border:0; border-radius:999px; padding:8px 14px; background:rgba(20,10,14,.82); color:inherit; font:inherit; font-weight:700; cursor:pointer; box-shadow:0 6px 18px rgba(0,0,0,.4), inset 0 0 0 1px rgba(255,255,255,.12); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px)}
+  .mg-pill:hover{background:rgba(40,18,24,.9)}
+  .mg-pill b{color:#F3D891}
+  .mg-box{width:232px; padding:10px 12px 12px; border-radius:16px; background:rgba(20,10,14,.9); box-shadow:0 10px 28px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.1); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); animation:mgIn .18s ease-out}
+  @keyframes mgIn{from{opacity:0; transform:translateY(6px) scale(.98)}}
+  .mg-tabs{display:flex; gap:4px; margin-bottom:10px; background:rgba(255,255,255,.06); border-radius:999px; padding:3px}
+  .mg-tabs button{flex:1; border:0; border-radius:999px; padding:5px 0; white-space:nowrap; background:none; color:rgba(246,238,228,.7); font:inherit; font-size:.76rem; font-weight:700; cursor:pointer}
+  .mg-tabs button[aria-pressed="true"]{background:#F6EEE4; color:#1B1A1F}
+  .mg-sub{font-size:.74rem; opacity:.7; margin:0 0 8px; line-height:1.35}
+  .mg-msg{text-align:center; font-weight:700; min-height:1.3em; margin-top:8px; font-size:.82rem}
+  .mg-msg.win{color:#7FE0A8} .mg-msg.lose{color:#FF8A96}
+  .mg-btns{display:flex; gap:6px; margin-top:8px}
+  .mg-btns button,.gw-p{flex:1; border:0; border-radius:10px; padding:8px 0; font:inherit; font-weight:800; cursor:pointer; color:#fff; background:rgba(255,255,255,.12)}
+  .mg-btns button.pri{background:#1E7A49} .mg-btns button.sec{background:#9E1A2D}
+  .mg-btns button:disabled,.gw-p:disabled{opacity:.45; cursor:default}
+  .gw-list{display:grid; gap:6px}
+  .gw-p{display:flex; align-items:center; justify-content:space-between; padding:8px 10px; text-align:left; font-weight:700}
+  .gw-p small{opacity:.7; font-weight:600}
+  .gw-p.on{background:#F3D891; color:#1B1A1F}
+  .bj-row{display:flex; align-items:center; gap:8px; margin:4px 0}
+  .bj-row .lbl{width:52px; font-size:.72rem; opacity:.75; line-height:1.2}
+  .bj-row .lbl b{display:block; font-size:1rem; opacity:1; color:#F6EEE4}
+  .bj-cards{display:flex} .bj-cards .pc{width:34px; margin-left:-12px} .bj-cards .pc:first-child{margin-left:0}
+  .st-cv{display:block; width:100%; height:200px; border-radius:10px; background:linear-gradient(#2A1218, #13070A); cursor:pointer; touch-action:manipulation}
+  @media (max-width:640px){ .mg{right:8px; --mg-b:128px} .mg-box{width:210px} .st-cv{height:170px} }
+  @media (prefers-reduced-motion:reduce){ .mg-box{animation:none} }
   .four .pc.su-c{color:#13804A} .four .pc.su-d{color:#D69A00}
   .pc.back{background:repeating-linear-gradient(45deg, rgba(255,255,255,.22) 0 1.5px, transparent 1.5px 6px), repeating-linear-gradient(-45deg, rgba(255,255,255,.22) 0 1.5px, transparent 1.5px 6px), #9E1A2D; border:2px solid #fff}
   .pc.sm{width:30px}
@@ -3036,7 +3047,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991000';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991050';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3789,7 +3800,7 @@ function settingsSheet(){
         sw('🙈', 'See my cards after I fold', 'Faded, only you can see them, until the next deal', store('pokerKeepFolded') !== '0', on => { store('pokerKeepFolded', on ? '1' : '0'); const b = $('#pHand'); if(b) b.dataset.k = ''; if(P.s) renderMyHand(P.s, P.showdown && Date.now() < P.showdown.until ? P.showdown : null); }),
         sw('🐢', 'Reduce motion', 'Turns off dealing and table animations', reduceMotion(), on => { store('pokerCalm', on ? '1' : '0'); document.documentElement.classList.toggle('calm', on); }),
         sw('🎓', 'Beginner hints', 'Explains each button and why it’s your turn', store('pokerHints') !== '0', on => { store('pokerHints', on ? '1' : '0'); const b = $('#pAct'); if(b) b.dataset.k = ''; if(P.s) renderActions(P.s); }),
-        sw('🎴', 'Minigame when folded', 'Play higher or lower while you wait out the hand', store('pokerMini') !== '0', on => { store('pokerMini', on ? '1' : '0'); if(P.s) miniGame(P.s); }),
+        sw('🎲', 'Games when folded', 'Who wins?, chip stacker and 21 while you wait out the hand', store('pokerMini') !== '0', on => { store('pokerMini', on ? '1' : '0'); if(P.s) miniGame(P.s); }),
         sw('🃏', 'Four-colour deck', 'Clubs green and diamonds yellow, like pro poker', store('pokerFour') === '1', on => { store('pokerFour', on ? '1' : '0'); document.documentElement.classList.toggle('four', on); }),
         sw('💡', 'Suggested move', 'A tip on your turn: your chance to win vs the price to call', store('pokerSuggest') === '1', on => { store('pokerSuggest', on ? '1' : '0'); if(P.s){ const b = $('#pAct'); if(b) b.dataset.k = ''; renderActions(P.s); } }),
         sw('🧠', 'Show what I have', 'Names your best hand while you look at your cards', store('pokerRead') !== '0', on => { store('pokerRead', on ? '1' : '0'); updateRead(P.s); }),
@@ -4326,42 +4337,110 @@ function logFits(sc, tk){ if(!LOG_MQ.matches) return false; const S = sc.getBoun
 function placeLog(){ const tk = $('#pTicker'), sc = $('#pScene'), room = sc && sc.parentNode; if(!tk || !sc) return;
   const want = logFits(sc, tk) ? sc : room; if(tk.parentNode !== want){ tk.classList.remove('open'); want.append(tk); tk.dataset.k = ''; } tk.scrollTop = want === sc ? 0 : tk.scrollHeight; }
 LOG_MQ.addEventListener('change', placeLog); { let q = 0; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(placeLog, 250); }); }
-// ---------- minigame while you're folded: higher or lower ----------
+// ---------- minigames while you're folded: guess the winner, chip stacker, blackjack ----------
 addEventListener('hashchange', () => { const m = document.getElementById('pMini'); if(m && !/^#play/.test(location.hash)) m.hidden = true; });
 function miniGame(s){
   const me = s && s.me >= 0 ? s.seats[s.me] : null;
-  const want = store('pokerMini') !== '0' && !!(s && s.hand && me && (me.folded || !me.inHand)) && P.miniHid !== (s.hand && s.hand.no);
-  let el = $('#pMini');
-  if(!want){ if(el) el.hidden = true; return; }
-  if(!el){
-    const G = P.mini = P.mini || {deck:[], cur:null, streak:0, best:+(store('pokerHiLoBest') || 0), busy:false};
-    const draw = () => { if(!G.deck.length){ G.deck = []; for(const r of '23456789TJQKA') for(const u of 'shdc') G.deck.push(r + u); for(let i = G.deck.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [G.deck[i], G.deck[j]] = [G.deck[j], G.deck[i]]; } } return G.deck.pop(); };
-    const rv = c => '23456789TJQKA'.indexOf(c[0]);
-    const cards = h('div', {class:'mc'}), msg = h('div', {class:'mm'}), stat = h('div', {class:'ms'});
-    const hi = h('button', {type:'button', class:'hi', text:'▲ Higher'}), lo = h('button', {type:'button', class:'lo', text:'▼ Lower'});
-    const x = h('button', {type:'button', 'aria-label':'Hide until next hand', title:'Hide until next hand', text:'×'});
-    const paintStat = () => { stat.textContent = 'Streak ' + G.streak + ' · Best ' + G.best + ' · aces high, ties push'; };
-    const show = (a, b) => { cards.replaceChildren(cardEl(a)); if(b){ const n = cardEl(b); n.classList.add('nx'); cards.append(n); } };
-    if(!G.cur) G.cur = draw();
-    const guess = up => {
-      if(G.busy) return; G.busy = true; hi.disabled = lo.disabled = true;
-      const nx = draw(), d = rv(nx) - rv(G.cur); show(G.cur, nx);
-      if(d === 0){ msg.textContent = 'Same rank, push'; msg.className = 'mm'; }
-      else if((d > 0) === up){ G.streak++; if(G.streak > G.best){ G.best = G.streak; store('pokerHiLoBest', String(G.best)); } msg.textContent = G.streak >= 5 ? '🔥 ' + G.streak + ' in a row!' : 'Nice!'; msg.className = 'mm win'; if(P.sound) sfx('chip'); }
-      else { msg.textContent = G.streak ? 'Streak over at ' + G.streak : 'Nope'; msg.className = 'mm lose'; G.streak = 0; }
-      paintStat();
-      setTimeout(() => { G.cur = nx; show(G.cur); G.busy = false; hi.disabled = lo.disabled = false; }, 900);
-    };
-    hi.addEventListener('click', () => guess(true)); lo.addEventListener('click', () => guess(false));
-    x.addEventListener('click', () => { P.miniHid = P.s && P.s.hand ? P.s.hand.no : null; el.hidden = true; });
-    el = h('div', {class:'hilo', id:'pMini', role:'region', 'aria-label':'Higher or lower minigame'},
-      h('div', {class:'mh'}, h('span', {text:'🎴 Higher or lower?'}), x), stat, cards, h('div', {class:'mr'}, hi, lo), msg);
-    show(G.cur); paintStat();
-    document.body.append(el);
-    el.hidden = true; requestAnimationFrame(() => { if(el.isConnected) el.hidden = false; });
-    return;
+  const G = P.mg = P.mg || {open:false, tab:store('pokerMgTab') || 'gw', gw:null, gwScore:JSON.parse(store('pokerGwScore') || '{"hit":0,"n":0}'), bj:null, bjScore:JSON.parse(store('pokerBjScore') || '{"w":0,"l":0}'), stBest:+(store('pokerStackBest') || 0)};
+  // settle a "guess the winner" pick once its hand is over
+  if(G.gw && G.gw.pick != null && s && s.lastHand && s.lastHand.no === G.gw.no && !G.gw.done){
+    G.gw.done = true; const ws = (s.lastHand.winners || []).map(w => w.name), hit = ws.some(n => key(n) === key(G.gw.pick));
+    G.gwScore.n++; if(hit) G.gwScore.hit++; store('pokerGwScore', JSON.stringify(G.gwScore));
+    if(store('pokerMini') !== '0') ptoast(hit ? '🎯 You called it: ' + G.gw.pick + ' won' : '🎲 You picked ' + G.gw.pick + ', ' + (ws.join(' & ') || 'someone else') + ' won', hit ? 'ok' : '');
   }
+  const out = !!(s && s.hand && me && (me.folded || !me.inHand));
+  if(s && s.hand && me && !out) G.wasOut = false; else if(out) G.wasOut = true;
+  // stays up between hands if you had it open, so a game isn't cut off mid-play
+  const want = store('pokerMini') !== '0' && !!me && (out || (!(s && s.hand) && G.open && G.wasOut));
+  let el = $('#pMini');
+  if(!want){ if(el){ el.hidden = true; stStop(); } return; }
+  if(!el){ el = h('div', {class:'mg', id:'pMini', role:'region', 'aria-label':'Games while you wait'}); document.body.append(el); }
   el.hidden = false;
+  const sig = G.open + '|' + G.tab + '|' + (G.tab === 'gw' ? (s.hand ? s.hand.no : 'x') + '|' + s.seats.map(x => x && x.inHand && !x.folded ? x.name : '').join(',') + '|' + (G.gw ? G.gw.pick + G.gw.done : '') : '');
+  if(el.dataset.k === sig) return; el.dataset.k = sig;
+  const pill = h('button', {type:'button', class:'mg-pill', 'aria-expanded':String(G.open)}, h('span', {text:'🎲'}), h('span', {text:G.open ? 'Hide games' : 'Play while you wait'}));
+  pill.addEventListener('click', () => { G.open = !G.open; if(!G.open) stStop(); el.dataset.k = ''; miniGame(P.s); });
+  if(!G.open){ stStop(); el.replaceChildren(pill); return; }
+  const tabs = h('div', {class:'mg-tabs', role:'group'}, [['gw', '🏆 Winner'], ['st', '🪙 Stack'], ['bj', '🃏 21']].map(([k, t]) => {
+    const b = h('button', {type:'button', text:t, 'aria-pressed':String(G.tab === k)}); b.addEventListener('click', () => { if(G.tab === k) return; stStop(); G.tab = k; store('pokerMgTab', k); el.dataset.k = ''; miniGame(P.s); }); return b; }));
+  const body = h('div');
+  if(G.tab === 'gw') gwPaint(body, s, G); else if(G.tab === 'bj') bjPaint(body, G); else stPaint(body, G);
+  el.replaceChildren(h('div', {class:'mg-box'}, tabs, body), pill);
+}
+function gwPaint(body, s, G){
+  const sc = G.gwScore;
+  if(!s.hand){ const lh = s.lastHand, ws = lh ? (lh.winners || []).map(w => w.name) : [];
+    body.append(h('p', {class:'mg-sub', text:G.gw && G.gw.pick && lh && G.gw.no === lh.no ? (ws.some(n => key(n) === key(G.gw.pick)) ? '🎯 You called it: ' + G.gw.pick + ' won.' : 'You picked ' + G.gw.pick + '. ' + (ws.join(' & ') || 'Someone else') + ' won.') : 'Pick a winner once the next hand is dealt.'}),
+      h('div', {class:'mg-msg', text:sc.n ? 'Called ' + sc.hit + ' of ' + sc.n + ' tonight' : ''})); return; }
+  if(!G.gw || G.gw.no !== s.hand.no) G.gw = {no:s.hand.no, pick:null, done:false};
+  const live = s.seats.map((x, i) => x && x.inHand && !x.folded ? {x, i} : null).filter(Boolean);
+  body.append(h('p', {class:'mg-sub', text:G.gw.pick ? 'Locked in. We’ll tell you when the hand ends.' : 'Who takes this pot? One pick per hand.'}));
+  body.append(h('div', {class:'gw-list'}, live.map(({x}) => {
+    const b = h('button', {type:'button', class:'gw-p' + (G.gw.pick === x.name ? ' on' : ''), disabled:!!G.gw.pick && G.gw.pick !== x.name}, h('span', {text:(x.bot ? '🤖 ' : '') + x.name}), G.gw.pick === x.name ? h('small', {text:'your pick'}) : null);
+    b.addEventListener('click', () => { if(G.gw.pick) return; G.gw.pick = x.name; const el = $('#pMini'); if(el) el.dataset.k = ''; miniGame(P.s); });
+    return b; })));
+  body.append(h('div', {class:'mg-msg', text:sc.n ? 'Called ' + sc.hit + ' of ' + sc.n + ' tonight' : ''}));
+}
+function bjPaint(body, G){
+  const rv = c => c[0] === 'A' ? 11 : 'TJQK'.includes(c[0]) ? 10 : +c[0];
+  const tot = cs => { let t = cs.reduce((a, c) => a + rv(c), 0), a = cs.filter(c => c[0] === 'A').length; while(t > 21 && a){ t -= 10; a--; } return t; };
+  const draw = () => { const B = G.bj; if(!B.deck.length){ for(const r of '23456789TJQKA') for(const u of 'shdc') B.deck.push(r + u); for(let i = B.deck.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [B.deck[i], B.deck[j]] = [B.deck[j], B.deck[i]]; } } return B.deck.pop(); };
+  const deal = () => { G.bj = {deck:(G.bj && G.bj.deck.length > 12) ? G.bj.deck : [], you:[], dl:[], over:false, msg:''}; G.bj.you.push(draw(), draw()); G.bj.dl.push(draw(), draw()); if(tot(G.bj.you) === 21) finish(); };
+  const finish = () => { const B = G.bj; let y = tot(B.you), d = tot(B.dl);
+    if(y <= 21 && !(y === 21 && B.you.length === 2)) while(d < 17){ B.dl.push(draw()); d = tot(B.dl); }
+    B.over = true;
+    const r = y > 21 ? -1 : y === 21 && B.you.length === 2 && !(d === 21 && B.dl.length === 2) ? 2 : d > 21 || y > d ? 1 : y < d ? -1 : 0;
+    B.msg = r === 2 ? 'Blackjack! 🎉' : r === 1 ? (d > 21 ? 'Dealer busts, you win' : 'You win') : r === -1 ? (y > 21 ? 'Bust' : 'Dealer wins') : 'Push';
+    B.res = r; if(r > 0) G.bjScore.w++; else if(r < 0) G.bjScore.l++; store('pokerBjScore', JSON.stringify(G.bjScore)); if(r > 0 && P.sound) sfx('chip'); };
+  if(!G.bj) deal();
+  const B = G.bj, re = () => { body.replaceChildren(); bjPaint(body, G); };
+  const row = (lbl, cs, hide) => h('div', {class:'bj-row'}, h('div', {class:'lbl'}, lbl, h('b', {text:hide ? '?' : String(tot(cs))})), h('div', {class:'bj-cards'}, cs.map((c, k) => cardEl(hide && k === 1 ? '??' : c))));
+  body.append(row('Dealer', B.dl, !B.over), row('You', B.you, false));
+  const btns = h('div', {class:'mg-btns'});
+  if(B.over){ const n = h('button', {type:'button', class:'pri', text:'Deal again'}); n.addEventListener('click', () => { deal(); re(); }); btns.append(n); }
+  else { const hit = h('button', {type:'button', class:'pri', text:'Hit'}), st = h('button', {type:'button', class:'sec', text:'Stand'});
+    hit.addEventListener('click', () => { B.you.push(draw()); if(tot(B.you) >= 21) finish(); re(); });
+    st.addEventListener('click', () => { finish(); re(); }); btns.append(hit, st); }
+  body.append(btns, h('div', {class:'mg-msg ' + (B.over ? (B.res > 0 ? 'win' : B.res < 0 ? 'lose' : '') : ''), text:B.over ? B.msg : G.bjScore.w + G.bjScore.l ? 'Won ' + G.bjScore.w + ', lost ' + G.bjScore.l : 'Get closer to 21 than the dealer'}));
+}
+// chip stacker: a chip slides side to side, tap to drop it; the overhang gets trimmed
+function stStop(){ if(P.stRaf){ cancelAnimationFrame(P.stRaf); P.stRaf = 0; } }
+function stPaint(body, G){
+  const cv = h('canvas', {class:'st-cv', 'aria-label':'Chip stacker: tap to drop the chip'}), msg = h('div', {class:'mg-msg', text:'Tap to drop · Best ' + G.stBest});
+  body.append(cv, msg);
+  const cols = ['#C8102E', '#1F5FA8', '#1E7A49', '#1B1A1F', '#D9A93A', '#EDEAE2'];
+  let W = 0, H = 0, dpr = 1, g = null, st = null;
+  const reset = () => { st = {stack:[{x:W / 2 - 50, w:100}], cur:{x:0, w:100, dir:1}, speed:1.6, over:false, cam:0, fall:null}; };
+  const size = () => { const r = cv.getBoundingClientRect(); if(!r.width) return false; dpr = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * dpr; cv.height = H * dpr; g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); return true; };
+  const CH = 12;
+  const chip = (x, y, w, c) => { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.roundRect(x, y + 3, w, CH, 6); g.fill(); g.fillStyle = c; g.beginPath(); g.roundRect(x, y, w, CH, 6); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.75)'; for(let k = x + 8; k < x + w - 6; k += 16) g.fillRect(k, y + 3, 5, CH - 6); };
+  const drop = () => {
+    if(!st) return; if(st.over){ reset(); msg.textContent = 'Tap to drop · Best ' + G.stBest; msg.className = 'mg-msg'; return; }
+    const top = st.stack[st.stack.length - 1], c = st.cur, l = Math.max(top.x, c.x), r = Math.min(top.x + top.w, c.x + c.w);
+    if(r - l < 2){ st.over = true; st.fall = {x:c.x, w:c.w, y:0, vy:0}; const n = st.stack.length - 1;
+      if(n > G.stBest){ G.stBest = n; store('pokerStackBest', String(n)); } msg.textContent = 'Toppled at ' + n + ' · Best ' + G.stBest + ' · tap to retry'; msg.className = 'mg-msg lose'; return; }
+    const perfect = Math.abs(c.x - top.x) < 3, nw = perfect ? top.w : r - l, nx = perfect ? top.x : l;
+    if(!perfect) st.fall = {x:c.x < top.x ? c.x : r, w:c.w - nw, y:0, vy:0};
+    st.stack.push({x:nx, w:nw}); st.cur = {x:st.cur.dir > 0 ? -nw : W, w:nw, dir:st.cur.dir > 0 ? 1 : -1}; st.speed = Math.min(4.2, st.speed + .12);
+    const n = st.stack.length - 1; msg.textContent = (perfect ? '✨ Perfect! ' : '') + n + (n > G.stBest ? ' · new best!' : ' · Best ' + G.stBest); msg.className = 'mg-msg' + (perfect ? ' win' : '');
+    if(P.sound) sfx('chip');
+  };
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); drop(); });
+  const loop = () => {
+    if(!cv.isConnected){ P.stRaf = 0; return; }
+    if(!g && !size()){ P.stRaf = requestAnimationFrame(loop); return; }
+    if(!st) reset();
+    const c = st.cur; if(!st.over){ c.x += c.dir * st.speed; if(c.x + c.w > W){ c.x = W - c.w; c.dir = -1; } if(c.x < 0){ c.x = 0; c.dir = 1; } }
+    const n = st.stack.length, want = Math.max(0, (n + 2) * CH - (H - 30)); st.cam += (want - st.cam) * .12;
+    g.clearRect(0, 0, W, H); const base = H - 14 + st.cam;
+    st.stack.forEach((b, k) => { const y = base - (k + 1) * CH; if(y < H + 20) chip(b.x, y, b.w, cols[k % cols.length]); });
+    if(!st.over) chip(c.x, base - (n + 1) * CH - 4, c.w, cols[n % cols.length]);
+    if(st.fall){ const f = st.fall; f.vy += .5; f.y += f.vy; g.globalAlpha = Math.max(0, 1 - f.y / 120); chip(f.x, base - n * CH - (st.over ? CH : 0) + f.y, f.w, cols[(st.over ? n : n - 1) % cols.length]); g.globalAlpha = 1; if(f.y > 140) st.fall = null; }
+    g.fillStyle = 'rgba(246,238,228,.9)'; g.font = '800 22px ' + (getComputedStyle(document.body).fontFamily || 'sans-serif'); g.textAlign = 'right'; g.fillText(String(n - 1), W - 10, 28);
+    P.stRaf = requestAnimationFrame(loop);
+  };
+  stStop(); P.stRaf = requestAnimationFrame(loop);
 }
 function renderActions(s){
   const bar = $('#pAct'); const me = s.me >= 0 ? s.seats[s.me] : null; const o = s.options;
