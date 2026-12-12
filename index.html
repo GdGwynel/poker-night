@@ -3017,7 +3017,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796990850';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796990900';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -4406,13 +4406,10 @@ function renderActions(s){
   }
   if(s.hand){
     const who = s.hand.toAct >= 0 && s.seats[s.hand.toAct] ? s.seats[s.hand.toAct].name : '';
-    bar.append(h('div', {class:'wait-row'}, h('div', {class:'act-msg', text:me.folded ? 'You folded. Next hand soon.' : me.allIn ? 'You’re all in. Good luck!' : (who ? who + ' is thinking…' : '')}), emotes), who ? h('div', {class:'turnbar small', id:'pTurnBar'}, h('i'), h('span', {class:'num'})) : null);
-    const ta = s.hand.toAct >= 0 ? s.seats[s.hand.toAct] : null;
-    if(ta && !ta.bot && s.hand.toAct !== s.me){
-      const cb = h('button', {type:'button', class:'btn btn-ghost btn-sm clock-btn', id:'pClock', text:'⏱ Hurry ' + ta.name, title:'Give ' + ta.name + ' 20 seconds to decide', disabled:true, hidden:true});
-      cb.addEventListener('click', () => { psend({t:'clock'}); cb.disabled = true; });
-      bar.append(cb);
-    }
+    // a bot taking its time: anyone seated can tell it to hurry up
+    const tb = s.hand.toAct >= 0 ? s.seats[s.hand.toAct] : null, hur = tb && tb.bot ? h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'⏩ Hurry up', title:'Make ' + tb.name + ' act now'}) : null;
+    if(hur) hur.addEventListener('click', () => { hur.disabled = true; hur.textContent = '⏩ Hurrying…'; psend({t:'hurry'}); });
+    bar.append(h('div', {class:'wait-row'}, h('div', {class:'act-msg', text:me.folded ? 'You folded. Next hand soon.' : me.allIn ? 'You’re all in. Good luck!' : (who ? who + ' is thinking…' : '')}), hur, emotes), who ? h('div', {class:'turnbar small', id:'pTurnBar'}, h('i'), h('span', {class:'num'})) : null);
     return;
   }
   if(s.finishing){ const b = h('button', {type:'button', class:'btn btn-red', text:'Show results now'}); b.addEventListener('click', () => { b.disabled = true; psend({t:'finish'}); });
