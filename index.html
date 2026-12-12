@@ -760,6 +760,24 @@
   .pc .big{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); font-family:serif; font-size:58cqw; line-height:1}
   .pc.face-court .big{font-size:30cqw; white-space:nowrap; padding:6cqw 8cqw; border:1.5cqw solid currentColor; border-radius:6cqw; opacity:.92}
   .pc.red{color:#C8102E} .pc.blk{color:#1B1A1F}
+  /* minigame while you're folded: higher or lower */
+  .hilo{position:fixed; right:16px; bottom:calc(var(--hilo-b, 168px) + env(safe-area-inset-bottom)); z-index:65; width:236px; padding:12px 14px 14px; border-radius:18px; background:rgba(20,10,14,.88); color:#F6EEE4; box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); transition:opacity .25s, transform .25s}
+  .hilo[hidden]{display:block; opacity:0; transform:translateY(12px); pointer-events:none}
+  .hilo .mh{display:flex; align-items:center; justify-content:space-between; font-weight:700; font-size:.92rem}
+  .hilo .mh button{background:none; border:0; color:inherit; opacity:.6; font-size:1.1rem; cursor:pointer; padding:0 2px}
+  .hilo .ms{font-size:.78rem; opacity:.75; margin:2px 0 10px}
+  .hilo .mc{display:flex; gap:10px; justify-content:center; align-items:center; min-height:84px}
+  .hilo .mc .pc{width:56px}
+  .hilo .mc .pc.nx{animation:miniIn .35s ease-out}
+  @keyframes miniIn{from{transform:rotateY(90deg) translateY(-6px); opacity:.2}}
+  .hilo .mr{display:flex; gap:8px; margin-top:10px}
+  .hilo .mr button{flex:1; padding:9px 0; border-radius:12px; border:0; font-weight:800; font-size:.92rem; cursor:pointer; color:#fff}
+  .hilo .mr .hi{background:#1E7A49} .hilo .mr .lo{background:#9E1A2D}
+  .hilo .mr button:disabled{opacity:.45; cursor:default}
+  .hilo .mm{text-align:center; font-size:.82rem; min-height:1.2em; margin-top:8px; font-weight:700}
+  .hilo .mm.win{color:#7FE0A8} .hilo .mm.lose{color:#FF8A96}
+  @media (max-width:640px){ .hilo{right:8px; width:196px; --hilo-b:128px; padding:10px 12px} .hilo .mc .pc{width:46px} }
+  @media (prefers-reduced-motion:reduce){ .hilo .mc .pc.nx{animation:none} }
   .four .pc.su-c{color:#13804A} .four .pc.su-d{color:#D69A00}
   .pc.back{background:repeating-linear-gradient(45deg, rgba(255,255,255,.22) 0 1.5px, transparent 1.5px 6px), repeating-linear-gradient(-45deg, rgba(255,255,255,.22) 0 1.5px, transparent 1.5px 6px), #9E1A2D; border:2px solid #fff}
   .pc.sm{width:30px}
@@ -3018,7 +3036,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796990950';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991000';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3771,6 +3789,7 @@ function settingsSheet(){
         sw('🙈', 'See my cards after I fold', 'Faded, only you can see them, until the next deal', store('pokerKeepFolded') !== '0', on => { store('pokerKeepFolded', on ? '1' : '0'); const b = $('#pHand'); if(b) b.dataset.k = ''; if(P.s) renderMyHand(P.s, P.showdown && Date.now() < P.showdown.until ? P.showdown : null); }),
         sw('🐢', 'Reduce motion', 'Turns off dealing and table animations', reduceMotion(), on => { store('pokerCalm', on ? '1' : '0'); document.documentElement.classList.toggle('calm', on); }),
         sw('🎓', 'Beginner hints', 'Explains each button and why it’s your turn', store('pokerHints') !== '0', on => { store('pokerHints', on ? '1' : '0'); const b = $('#pAct'); if(b) b.dataset.k = ''; if(P.s) renderActions(P.s); }),
+        sw('🎴', 'Minigame when folded', 'Play higher or lower while you wait out the hand', store('pokerMini') !== '0', on => { store('pokerMini', on ? '1' : '0'); if(P.s) miniGame(P.s); }),
         sw('🃏', 'Four-colour deck', 'Clubs green and diamonds yellow, like pro poker', store('pokerFour') === '1', on => { store('pokerFour', on ? '1' : '0'); document.documentElement.classList.toggle('four', on); }),
         sw('💡', 'Suggested move', 'A tip on your turn: your chance to win vs the price to call', store('pokerSuggest') === '1', on => { store('pokerSuggest', on ? '1' : '0'); if(P.s){ const b = $('#pAct'); if(b) b.dataset.k = ''; renderActions(P.s); } }),
         sw('🧠', 'Show what I have', 'Names your best hand while you look at your cards', store('pokerRead') !== '0', on => { store('pokerRead', on ? '1' : '0'); updateRead(P.s); }),
@@ -4126,7 +4145,7 @@ function updateRoom(s){
   else if(!h_){ const n = s.seats.filter(x => x && (x.stack > 0 || x.pendingRebuy)).length, broke = s.seats.filter(x => x && !x.stack && !x.pendingRebuy).map(x => x.name), away = s.seats.filter(x => x && x.stack > 0 && x.sitOut).map(x => x.name);
     cm.replaceChildren(h('span', {text:n < 2 ? (broke.length ? 'Waiting for ' + broke.join(', ') + ' to cash in again' : 'Waiting for one more player…') : away.length && n - away.length < 2 ? 'Waiting for ' + away.join(', ') + ' to come back' : 'Ready when you are'})); cm.className = 'center-msg show soft'; }
   else { cm.className = 'center-msg'; cm.replaceChildren(); }
-  renderMyHand(s, sd); updateRead(s); renderActions(s); paintActs(s);
+  renderMyHand(s, sd); updateRead(s); renderActions(s); paintActs(s); miniGame(s);
   { const mbx = (P.meEl || $('#pMe')), side = $('#pHand .hole-side'), scene = $('#pScene');
     if(mbx){ if(side && !side.contains(mbx)) side.prepend(mbx); else if(!side && scene && mbx.parentNode !== scene) scene.append(mbx); mbx.classList.toggle('inhand', !!side); } }
   placeLog(); const tk = $('#pTicker'); const atEnd = tk.scrollHeight - tk.scrollTop - tk.clientHeight < 30;
@@ -4307,6 +4326,43 @@ function logFits(sc, tk){ if(!LOG_MQ.matches) return false; const S = sc.getBoun
 function placeLog(){ const tk = $('#pTicker'), sc = $('#pScene'), room = sc && sc.parentNode; if(!tk || !sc) return;
   const want = logFits(sc, tk) ? sc : room; if(tk.parentNode !== want){ tk.classList.remove('open'); want.append(tk); tk.dataset.k = ''; } tk.scrollTop = want === sc ? 0 : tk.scrollHeight; }
 LOG_MQ.addEventListener('change', placeLog); { let q = 0; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(placeLog, 250); }); }
+// ---------- minigame while you're folded: higher or lower ----------
+addEventListener('hashchange', () => { const m = document.getElementById('pMini'); if(m && !/^#play/.test(location.hash)) m.hidden = true; });
+function miniGame(s){
+  const me = s && s.me >= 0 ? s.seats[s.me] : null;
+  const want = store('pokerMini') !== '0' && !!(s && s.hand && me && (me.folded || !me.inHand)) && P.miniHid !== (s.hand && s.hand.no);
+  let el = $('#pMini');
+  if(!want){ if(el) el.hidden = true; return; }
+  if(!el){
+    const G = P.mini = P.mini || {deck:[], cur:null, streak:0, best:+(store('pokerHiLoBest') || 0), busy:false};
+    const draw = () => { if(!G.deck.length){ G.deck = []; for(const r of '23456789TJQKA') for(const u of 'shdc') G.deck.push(r + u); for(let i = G.deck.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [G.deck[i], G.deck[j]] = [G.deck[j], G.deck[i]]; } } return G.deck.pop(); };
+    const rv = c => '23456789TJQKA'.indexOf(c[0]);
+    const cards = h('div', {class:'mc'}), msg = h('div', {class:'mm'}), stat = h('div', {class:'ms'});
+    const hi = h('button', {type:'button', class:'hi', text:'▲ Higher'}), lo = h('button', {type:'button', class:'lo', text:'▼ Lower'});
+    const x = h('button', {type:'button', 'aria-label':'Hide until next hand', title:'Hide until next hand', text:'×'});
+    const paintStat = () => { stat.textContent = 'Streak ' + G.streak + ' · Best ' + G.best + ' · aces high, ties push'; };
+    const show = (a, b) => { cards.replaceChildren(cardEl(a)); if(b){ const n = cardEl(b); n.classList.add('nx'); cards.append(n); } };
+    if(!G.cur) G.cur = draw();
+    const guess = up => {
+      if(G.busy) return; G.busy = true; hi.disabled = lo.disabled = true;
+      const nx = draw(), d = rv(nx) - rv(G.cur); show(G.cur, nx);
+      if(d === 0){ msg.textContent = 'Same rank, push'; msg.className = 'mm'; }
+      else if((d > 0) === up){ G.streak++; if(G.streak > G.best){ G.best = G.streak; store('pokerHiLoBest', String(G.best)); } msg.textContent = G.streak >= 5 ? '🔥 ' + G.streak + ' in a row!' : 'Nice!'; msg.className = 'mm win'; if(P.sound) sfx('chip'); }
+      else { msg.textContent = G.streak ? 'Streak over at ' + G.streak : 'Nope'; msg.className = 'mm lose'; G.streak = 0; }
+      paintStat();
+      setTimeout(() => { G.cur = nx; show(G.cur); G.busy = false; hi.disabled = lo.disabled = false; }, 900);
+    };
+    hi.addEventListener('click', () => guess(true)); lo.addEventListener('click', () => guess(false));
+    x.addEventListener('click', () => { P.miniHid = P.s && P.s.hand ? P.s.hand.no : null; el.hidden = true; });
+    el = h('div', {class:'hilo', id:'pMini', role:'region', 'aria-label':'Higher or lower minigame'},
+      h('div', {class:'mh'}, h('span', {text:'🎴 Higher or lower?'}), x), stat, cards, h('div', {class:'mr'}, hi, lo), msg);
+    show(G.cur); paintStat();
+    document.body.append(el);
+    el.hidden = true; requestAnimationFrame(() => { if(el.isConnected) el.hidden = false; });
+    return;
+  }
+  el.hidden = false;
+}
 function renderActions(s){
   const bar = $('#pAct'); const me = s.me >= 0 ? s.seats[s.me] : null; const o = s.options;
   const k = JSON.stringify([s.hand && s.hand.toAct, o, me && me.stack, me && me.sitOut, s.canDeal, !!s.nextHandAt, s.me, P.raiseOpen, s.lastHand && [s.lastHand.no, Object.keys(s.lastHand.shown || {}).length, !!s.lastHand.rabbit], s.hold, P.mucked, s.kick, s.myGhost, s.myPeekAsks, s.peekAsks, s.taya, s.treat, s.finishing, s.myGhost && [s.myPred, s.predOpen, s.hand && s.hand.no, s.seats.map(x => x && x.inHand && !x.folded), s.lastPreds && s.lastPreds.no, (s.gscore || []).map(g => g.pts).join()]]);
