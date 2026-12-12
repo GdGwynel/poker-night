@@ -3050,7 +3050,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991150';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991200';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -5192,6 +5192,10 @@ function handleEvent(ev, prev, s){
   } else if(ev.type === 'ask'){ if(s.me === ev.from){ ptoast('🪙 ' + ev.toName + ' is asking you for ' + peso(ev.amount)); try{ buzz([60, 40, 60]); }catch(e){} }
   } else if(ev.type === 'askno'){ if(s.me === ev.to && !ev.cancel) ptoast(ev.fromName + ' said no to your chip request');
   } else if(ev.type === 'tayayes'){ ptoast('🎉 ' + ev.name + ' is treating the table: ' + peso(ev.each) + ' each!'); sfx('win'); dealerSay(ev.name + ' is treating the table!');
+    { const mine = s.me >= 0 && s.seats[s.me] && key(s.seats[s.me].name) === key(ev.name);
+      bigBanner('🎉 Libre ni ' + ev.name + '!', (mine ? 'You’re treating everyone: ' : 'Treating the table: ') + peso(ev.each) + ' each', 3);
+      confetti(); setTimeout(() => confetti(), 900); setTimeout(() => confetti(true), 1900);
+      coinRain(40); buzz([80, 50, 80, 50, 160]); setTimeout(() => sfx('pop'), 350); }
   } else if(ev.type === 'tayano'){ ptoast(ev.name + ' said not this time 😅');
   } else if(ev.type === 'tayavote' && ev.asked && s.me >= 0 && s.seats[s.me].name !== ev.name){ ptoast('🎉 Asked ' + ev.name + ' to treat the table');
   } else if(ev.type === 'giftlater'){ ptoast('🪙 ' + ev.fromName + ' will give ' + ev.toName + ' ' + peso(ev.amount) + ' when this hand ends');
