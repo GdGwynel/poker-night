@@ -3055,7 +3055,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991400';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991450';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -4547,7 +4547,7 @@ function renderActions(s){
   for(const q of asks) if(q.from === s.me && !(P.askSeen || (P.askSeen = new Set())).has(q.id)){ P.askSeen.add(q.id); buzz([80, 60, 80]); sfx('pop');
     openSheet((d, close) => { const yes = h('button', {type:'button', class:'btn btn-red', text:'Give ' + peso(q.amount)}), no = h('button', {type:'button', class:'btn btn-ghost', text:'No thanks'});
       yes.addEventListener('click', () => { psend({t:'askreply', id:q.id, ok:true}); close(); }); no.addEventListener('click', () => { psend({t:'askreply', id:q.id, ok:false}); close(); });
-      d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'🪙 ' + q.toName + ' asks for ' + peso(q.amount)}), h('p', {class:'sub', style:'margin:0', text:'If you say yes, the chips go to them now' + (s.hand ? ', from the chips you haven’t bet' : '') + '. Like a live game, it isn’t added to anyone’s cash-in, so settle it between you two.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), h('div', {class:'btn-row', style:'margin-top:14px'}, yes, no)); }); }
+      d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'🪙 ' + q.toName + ' asks for ' + peso(q.amount)}), h('p', {class:'sub', style:'margin:0', text:'If you say yes, the chips go to them now' + (s.hand ? ', from the chips you haven’t bet' : '') + '. Like a live game, it’s yours to give: nothing is added to anyone’s cash-in and they don’t pay it back.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), h('div', {class:'btn-row', style:'margin-top:14px'}, yes, no)); }); }
   // while the dealer is still pitching cards, your turn waits a beat (never more than a few seconds)
   const held = !!(o && P.actHold && P.actHold > Date.now() && P.actHold - Date.now() < 4000);
   if(held){ clearTimeout(P.actHoldT); P.actHoldT = setTimeout(() => { P.actHold = 0; if(P.s) try{ renderActions(P.s); }catch(e){} }, P.actHold - Date.now() + 30); }
@@ -5092,7 +5092,7 @@ function askChipsSheet(i){
     inp.addEventListener('input', () => set(+String(inp.value).replace(/[^0-9]/g, '')));
     const pr = h('div', {class:'presets'}, [50, 100, 200, 300, 500].filter(n => n <= max).map(n => { const b = h('button', {type:'button', class:'chipbtn', 'data-v':n}, h('b', {text:peso(n)})); b.addEventListener('click', () => { set(n); inp.value = peso(v); }); return b; }));
     go.addEventListener('click', () => { if(v && psend({t:'askchips', seat:i, amount:v})){ close(); ptoast('Asked ' + x.name + ' for ' + peso(v)); } });
-    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Ask ' + x.name + ' for chips'}), h('p', {class:'sub', style:'margin:0', text:x.name + ' has to say yes. Like a live game: the chips just move to you, nothing is added to anyone’s cash-in. Settle it between you two.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
+    d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Ask ' + x.name + ' for chips'}), h('p', {class:'sub', style:'margin:0', text:x.name + ' has to say yes. Like a live game, the chips are just given to you: nothing is added to your cash-in and you don’t pay it back.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
       max ? h('div', {style:'display:grid; gap:12px; justify-items:center'}, inp, pr, go) : h('p', {class:'sub', text:x.name + ' has no chips to give.'}));
     set(v);
   });
