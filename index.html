@@ -2513,6 +2513,7 @@ function renderBoard(){
     }, s.settled));
     if(s.settled) det.append(h('p', {class:'note', text:'Imported from the group’s earlier games and marked as settled.'}));
     if(c.prepaid.length) det.append(h('p', {class:'note', text:'Already settled at the table: ' + c.prepaid.map(x => x.from + ' paid ' + x.to + ' ' + peso(x.amount)).join(', ') + '.'}));
+    if(s.awards && s.awards.length) det.append(h('div', {class:'recap'}, h('h3', {text:'Awards'}), awardsGrid(s.awards)));
     det.append(h('h3', {text:'Results'}), resultsTable(c));
     const copy = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Copy for Messenger'}); copy.addEventListener('click', () => copyText(settleMessage(c, s.date), copy));
     const rc = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Copy night recap'}); rc.addEventListener('click', () => copyText(nightRecap(s), rc));
@@ -3058,7 +3059,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991500';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991550';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -4780,7 +4781,7 @@ function renderResult(root, s, rx, closeSheet){
     const lock = await new Promise(res => { P.lockWait = res; if(!psend({t:'savelock', id:r.id, by:store('pokerName') || ''})){ P.lockWait = null; res('offline'); } setTimeout(() => { if(P.lockWait === res){ P.lockWait = null; res('ok'); } }, 4000); });
     P.saveErr = '';
     if(lock !== 'ok'){ P.saving = false; if(lock !== 'offline'){ P.saveErr = lock; setMsg(smsg, lock, 'err'); } save.disabled = !!(P.s && P.s.result && P.s.result.saved); save.textContent = 'Save to leaderboard'; return; }
-    try{ setGroup(grp); store('pokerBoardGroup', grp); applyState(await api({action:'saveSession', session:{date:r.date || today(), note:'Online table', group:grp, players}})); P.saving = false; psend({t:'saved', id:r.id, by:store('pokerName') || ''}); P.resultStay = r.id; if(closeSheet) closeSheet(); renderAll(); location.hash = '#board'; }
+    try{ setGroup(grp); store('pokerBoardGroup', grp); applyState(await api({action:'saveSession', session:{date:r.date || today(), note:'Online table', group:grp, players, awards:awardsData(r)}})); P.saving = false; psend({t:'saved', id:r.id, by:store('pokerName') || ''}); P.resultStay = r.id; if(closeSheet) closeSheet(); renderAll(); location.hash = '#board'; }
     catch(e){ P.saving = false; P.saveErr = (/failed to fetch|networkerror|load failed/i.test(e.message) ? 'Couldn’t reach the sheet.' : String(e.message).replace(/([^.!?])$/, '$1.')) + ' Nothing was saved, try again.'; psend({t:'savelock', id:r.id, release:true}); setMsg(smsg, P.saveErr, 'err'); save.disabled = false; save.textContent = "Save to leaderboard"; }
   });
   const copy = h('button', {type:'button', class:'btn btn-ghost', text:'Copy for Messenger'}); copy.addEventListener('click', () => copyText(settleMessage(c, r.date), copy));
@@ -4891,6 +4892,8 @@ function awardsOf(r){
   if(r.ghosts && r.ghosts[0] && r.ghosts[0].pts) A.push(['🔮', 'Ghost oracle', r.ghosts[0].name, r.ghosts[0].pts + ' pts, ' + r.ghosts[0].hits + ' of ' + r.ghosts[0].picks + ' right']);
   return A;
 }
+const awardsData = r => awardsOf(r).map(([ic, t, n, x, cs]) => ({ic, t, n, x, cs:cs || null}));
+const awardsGrid = list => h('div', {class:'aw-grid'}, list.map((a, k) => h('div', {class:'aw', style:'animation-delay:' + (k * 70) + 'ms'}, h('span', {class:'aw-ic', text:a.ic}), h('small', {text:a.t}), h('b', {text:a.n}), h('span', {class:'aw-x', text:a.x}), a.cs ? cardsRow(a.cs) : null)));
 function recapBlock(r){
   const A = awardsOf(r), S = r.stats; if(!A.length && !(S && S.handOfNight)) return null;
   const hn = S && S.handOfNight, ps = S && S.players ? S.players.filter(x => (x.trail || []).length > 2).sort((a, b) => b.net - a.net) : [];
