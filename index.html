@@ -1945,17 +1945,20 @@ function mergeRows(fromName, intoName){
 }
 function settleMessage(c, date){
   const lines = ['♠️ Poker night' + (date ? ' · ' + fmtDate(date) : ''), 'Cash in ' + peso(c.totalIn) + ' · Cash out ' + peso(c.totalOut) + (Math.abs(c.diff) < 0.005 ? ' ✅' : ' ⚠️'), '', 'Results'];
-  for(const r of [...c.rows].sort((a, b) => b.net - a.net)) lines.push(r.name + ' ' + signed(r.net));
+  for(const r of [...c.rows].sort((a, b) => b.net - a.net)) lines.push(r.name + ' ' + signed(r.net) + (r.gave || r.got ? ' (' + passTxt(r) + ' in chips)' : ''));
   if(c.transfers.length){ lines.push('', 'Who pays who'); for(const t of c.transfers) lines.push(t.from + ' → ' + t.to + ': ' + peso(t.amount)); }
   if(c.prepaid.length){ lines.push('', 'Already settled'); for(const x of c.prepaid) lines.push(x.from + ' paid ' + x.to + ' ' + peso(x.amount)); }
   return lines.join('\n');
 }
+// chips one player gave another at the table: not cash, so shown on their own, never added to cash in or winnings
+const passTxt = r => (r.gave ? 'gave ' + peso(r.gave) : '') + (r.gave && r.got ? ', ' : '') + (r.got ? 'got ' + peso(r.got) : '');
 function resultsTable(c){
-  const rows = [...c.rows].sort((a, b) => b.net - a.net);
-  return h('div', {class:'tbl-wrap'}, h('table', null,
-    h('thead', null, h('tr', null, h('th', {text:'Player'}), h('th', {class:'r', text:'Cash in'}), h('th', {class:'r', text:'Winnings'}), h('th', {class:'r', text:'Net'}))),
-    h('tbody', null, rows.map(r => h('tr', null, h('td', {text:r.name}), h('td', {class:'r', text:peso(r.cashIn)}), h('td', {class:'r', text:peso(r.win)}), h('td', {class:'r ' + cls(r.net), text:signed(r.net)})))),
-    h('tfoot', null, h('tr', null, h('td', {text:'Total'}), h('td', {class:'r', text:peso(c.totalIn)}), h('td', {class:'r', text:peso(c.totalOut)}), h('td', {class:'r', text:Math.abs(c.diff) < 0.005 ? '₱0' : signed(c.diff)})))));
+  const rows = [...c.rows].sort((a, b) => b.net - a.net), pass = rows.some(r => r.gave || r.got);
+  return h('div', null, h('div', {class:'tbl-wrap'}, h('table', null,
+    h('thead', null, h('tr', null, h('th', {text:'Player'}), h('th', {class:'r', text:'Cash in'}), pass ? h('th', {class:'r', text:'Chips given'}) : null, h('th', {class:'r', text:'Winnings'}), h('th', {class:'r', text:'Net'}))),
+    h('tbody', null, rows.map(r => h('tr', null, h('td', {text:r.name}), h('td', {class:'r', text:peso(r.cashIn)}), pass ? h('td', {class:'r muted', text:passTxt(r)}) : null, h('td', {class:'r', text:peso(r.win)}), h('td', {class:'r ' + cls(r.net), text:signed(r.net)})))),
+    h('tfoot', null, h('tr', null, h('td', {text:'Total'}), h('td', {class:'r', text:peso(c.totalIn)}), pass ? h('td') : null, h('td', {class:'r', text:peso(c.totalOut)}), h('td', {class:'r', text:Math.abs(c.diff) < 0.005 ? '₱0' : signed(c.diff)}))))),
+    pass ? h('p', {class:'sub', style:'margin-top:8px', text:'Chips given are chips players handed each other during the game. They’re not cash, so they aren’t in anyone’s cash in, and nobody pays them back.'}) : null);
 }
 function transfersList(c, paidMap, onToggle, settled){
   const box = h('div');
@@ -3055,7 +3058,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991450';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991500';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -4755,7 +4758,7 @@ function sessionSheet(){
 
 // ---------- game over: same settle-up as the live game ----------
 function renderResult(root, s, rx, closeSheet){
-  const r = rx || s.result, inSheet = !!rx; const players = r.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:''}));
+  const r = rx || s.result, inSheet = !!rx; const players = r.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:'', gave:p.gave || 0, got:p.got || 0}));
   // other players coming and going re-send the state: don't rebuild (that reset the group picker and wiped errors)
   const rk = r.id + '|' + !!r.saved + '|' + (r.lock ? r.lock.by : '') + '|' + (P.saveErr || '');
   if(!inSheet){ if(!r.saved) P.resultSeen = r.id; if(P.resultKey === rk && root.querySelector('.gameover')) return; P.resultKey = rk; }
@@ -4898,7 +4901,7 @@ function recapBlock(r){
     r.ghosts && r.ghosts.length ? h('p', {class:'note', text:'👻 Ghost scores: ' + r.ghosts.map(g => g.name + ' ' + g.pts).join(', ')}) : null);
 }
 function recapSheet(r){
-  openSheet((d, close) => { const c = compute(r.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:''})));
+  openSheet((d, close) => { const c = compute(r.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:'', gave:p.gave || 0, got:p.got || 0})));
     d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Last game' + (r.date ? ' · ' + r.date : '')}), h('p', {class:'sub', style:'margin:0', text:r.saved ? 'Saved to the leaderboard' + (r.savedBy ? ' by ' + r.savedBy : '') + '.' : 'Not saved yet.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
       recapBlock(r) || h('p', {class:'sub', text:'No awards for this one (too few hands, or it was played before the table kept awards).'}), h('h3', {text:'Who paid who'}), transfersList(c)); });
 }
@@ -4914,7 +4917,7 @@ function lobbyInfo(s){
 function lobbyGames(s){
   if(!s) return null; const out = [];
   for(const r of (s.parked || []).slice().reverse()){
-    const c = compute(r.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:''})));
+    const c = compute(r.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:'', gave:p.gave || 0, got:p.got || 0})));
     const rv = h('button', {type:'button', class:'btn btn-red btn-sm', text:'Review and save'}), ds = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Discard'});
     rv.addEventListener('click', () => openSheet((d, close) => { const box = h('div'); d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'Unsaved game' + (r.date ? ' · ' + r.date : '')})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})), box); renderResult(box, P.s || s, r, close); }));
     ds.addEventListener('click', async () => { if(await confirmBox('Discard the ' + (r.date || 'unsaved') + ' game?', 'It won’t go to the leaderboard and who pays who is gone for good.', 'Discard it', true, 'Keep it')) psend({t:'dismiss', id:r.id}); });
@@ -4922,7 +4925,7 @@ function lobbyGames(s){
   }
   const prev = s.result && s.result.saved ? s.result : s.prevResult;
   if(prev && prev.players && prev.players.length){
-    const c = compute(prev.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:''}))), top = c.rows.slice().sort((a, b) => b.net - a.net)[0];
+    const c = compute(prev.players.map(p => ({name:p.name, buyins:p.buyins, winnings:p.winnings, prepaid:0, prepaidTo:'', gave:p.gave || 0, got:p.got || 0}))), top = c.rows.slice().sort((a, b) => b.net - a.net)[0];
     const b = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'See the recap'}); b.addEventListener('click', () => recapSheet(prev));
     out.push(h('div', {class:'lobby-game'}, h('span', {class:'lg-ic', text:'🏆'}), h('div', {class:'lg-tx'}, h('b', {text:'Last game' + (prev.date ? ' (' + prev.date + ')' : '') + (top && top.net > 0 ? ': ' + top.name + ' won ' + peso(top.net) : '')}), h('small', {text:'Saved' + (prev.savedBy ? ' by ' + prev.savedBy : '') + '. Sit down to start a new game.'})), h('div', {class:'lg-b'}, b)));
   }
