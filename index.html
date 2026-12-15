@@ -290,6 +290,11 @@
   .h2h{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:6px; margin-top:6px}
   .h2h div{display:flex; justify-content:space-between; gap:8px; border:1px solid var(--line); border-radius:10px; padding:7px 10px; font-size:.9rem}
   .h2h b{font-variant-numeric:tabular-nums}
+  .h2h .h2r{display:flex; flex-direction:column; align-items:flex-end; line-height:1.15}
+  .h2h small{font-size:.74rem; font-weight:700}
+  .pf-aw{display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:12px}
+  .pf-aw .k{font-size:.78rem; color:var(--ink-2); font-weight:600; margin-right:2px}
+  .pf-awc{background:#FFF3D6; border:1px solid #F0D49A; border-radius:999px; padding:4px 10px; font-size:.82rem; font-weight:700}
   @media (max-width:560px){ .pf-grid{grid-template-columns:1fr 1fr} .stats .stat:last-child:nth-child(even){grid-column:auto} }
   /* ===== Delight pass: entrances, count-ups, chart draw, chip bursts, badges, skeletons ===== */
   @media (prefers-reduced-motion:no-preference){
@@ -2194,7 +2199,25 @@ function playerStats(list, pk){
     if(!h2h.has(ok)) h2h.set(ok, {name:o.name, n:0, up:0, down:0});
     const e = h2h.get(ok); e.n++; if(g.net > o.net) e.up++; else if(g.net < o.net) e.down++;
   }
+  // money between this player and each opponent (settle-up payments and anything paid at the table)
+  for(const x of moneyFlows(list)){
+    const other = x.from === pk ? x.to : x.to === pk ? x.from : null; if(!other || !h2h.has(other)) continue;
+    const e = h2h.get(other); e.money = round((e.money || 0) + (x.to === pk ? x.amount : -x.amount));
+  }
+  // what's still unpaid right now
+  let owes = 0, owed = 0; const owesTo = new Map(), owedBy = new Map();
+  for(const {t} of unpaidDebts()){
+    if(key(t.from) === pk){ owes = round(owes + t.amount); owesTo.set(t.to, round((owesTo.get(t.to) || 0) + t.amount)); }
+    if(key(t.to) === pk){ owed = round(owed + t.amount); owedBy.set(t.from, round((owedBy.get(t.from) || 0) + t.amount)); }
+  }
+  // awards won at the online table
+  const aw = new Map(); for(const g of games) for(const a of (g.s.awards || [])) if(key(a.n) === pk){ const e = aw.get(a.t) || {ic:a.ic, t:a.t, k:0}; e.k++; aw.set(a.t, e); }
+  const nets = games.map(g => g.net).sort((a, b) => a - b), mid = nets.length >> 1, median = nets.length % 2 ? nets[mid] : round((nets[mid - 1] + nets[mid]) / 2);
+  const rebuys = sum(games.map(g => Math.max(0, (g.r.buyins || g.s.players.find(p => key(p.name) === pk).buyins || []).length - 1)));
+  const last5 = games.slice(-5);
   return {name:games[games.length - 1].r.name, games, line, net:cum, wins:games.filter(g => g.net > 0).length, firsts:games.filter(g => g.rank === 1).length,
+    median, rebuys, last5, owes, owed, owesTo:[...owesTo], owedBy:[...owedBy], awards:[...aw.values()].sort((a, b) => b.k - a.k),
+    podium:games.filter(g => g.rank <= 3).length,
     totalIn:sum(games.map(g => g.r.cashIn)), best, worst, longest, cur, curSign, h2h:[...h2h.values()].sort((a, b) => b.n - a.n || (b.up - b.down) - (a.up - a.down))};
 }
 function netChart(line, dates){
@@ -2236,6 +2259,7 @@ function renderPlayerCard(list, st){
   }));
   const tile = (k, v, s, c) => h('div', null, h('div', {class:'k', text:k}), h('div', {class:'v num ' + (c || ''), text:v}), s ? h('div', {class:'s', text:s}) : null);
   const n = ps.games.length, rate = Math.round(ps.wins / n * 100), badges = badgesFor(ps, list), facts = factsFor(ps, list);
+  const rank = [...st].sort((a, b) => b.net - a.net).findIndex(p => key(p.name) === pk) + 1, roi = ps.totalIn ? Math.round(ps.net / ps.totalIn * 100) : 0;
   const streak = ps.cur >= 2 ? ps.cur + (ps.curSign > 0 ? ' up' : ' down') + ' in a row' : ps.cur === 1 ? (ps.curSign > 0 ? 'Won last night' : 'Lost last night') : 'Broke even last night';
   card.append(
     h('div', {class:'pf-head'}, h('div', null, h('div', {class:'eyebrow', text:'Player card'}), h('h2', {text:ps.name})), cu(h('div', {class:'pf-net num ' + cls(ps.net)}), ps.net, 'signed')),
@@ -2247,11 +2271,19 @@ function renderPlayerCard(list, st){
       tile('Average night', signed(Math.round(ps.net / n)), 'bought in ' + peso(ps.totalIn), cls(ps.net)),
       tile('Form', streak, ps.longest > 1 ? 'Best run: ' + ps.longest + ' up nights' : null),
       tile('Best night', signed(ps.best.net), fmtWhen(ps.best.s.date), cls(ps.best.net)),
-      tile('Worst night', signed(ps.worst.net), fmtWhen(ps.worst.s.date), cls(ps.worst.net))),
+      tile('Worst night', signed(ps.worst.net), fmtWhen(ps.worst.s.date), cls(ps.worst.net)),
+      tile('Rank', rank ? '#' + rank + ' of ' + st.length : 'n/a', ps.podium ? 'Top 3 on ' + ps.podium + ' of ' + n + ' nights' : 'No top 3 yet'),
+      tile('Return', (roi > 0 ? '+' : '') + roi + '%', signed(ps.net) + ' on ' + peso(ps.totalIn) + ' bought in', cls(ps.net)),
+      tile('Typical night', signed(ps.median), 'Half your nights are better than this', cls(ps.median)),
+      tile('Buy-in per night', peso(Math.round(ps.totalIn / n)), ps.rebuys ? (ps.rebuys / n).toFixed(1).replace(/\.0$/, '') + ' rebuys a night on average' : 'Never rebought'),
+      tile('Last ' + ps.last5.length + ' nights', signed(round(sum(ps.last5.map(g => g.net)))), ps.last5.map(g => g.net > 0 ? '▲' : g.net < 0 ? '▼' : '•').join(' '), cls(sum(ps.last5.map(g => g.net)))),
+      tile('Settle up', ps.owes ? 'Owes ' + peso(ps.owes) : ps.owed ? 'Owed ' + peso(ps.owed) : 'All square',
+        ps.owes ? 'to ' + ps.owesTo.map(([n2, a]) => n2 + ' ' + peso(a)).join(', ') + (ps.owed ? '; owed ' + peso(ps.owed) : '') : ps.owed ? 'from ' + ps.owedBy.map(([n2, a]) => n2 + ' ' + peso(a)).join(', ') : 'Nothing unpaid', ps.owes ? 'neg' : ps.owed ? 'pos' : '')),
+    ps.awards.length ? h('div', {class:'pf-aw'}, h('span', {class:'k', text:'Table awards'}), ps.awards.map(a => h('span', {class:'pf-awc', title:a.t + (a.k > 1 ? ' ×' + a.k : '')}, a.ic + ' ' + a.t + (a.k > 1 ? ' ×' + a.k : '')))) : null,
     n >= 2 ? h('div', {class:'pf-chart'}, h('div', {class:'cap'}, h('span', {text:'Running net'}), h('span', {text:fmtWhen(ps.games[0].s.date) + ' to ' + fmtWhen(ps.games[n - 1].s.date)})), netChart(ps.line, ps.games.map(g => g.s.date))) : null,
     ps.h2h.length ? h('h3', {text:'Head to head'}) : null,
-    ps.h2h.length ? h('p', {class:'note', style:'margin:-4px 0 4px', text:'Nights finished ahead of each player, out of nights played together.'}) : null,
-    ps.h2h.length ? h('div', {class:'h2h'}, ps.h2h.map(e => h('div', null, h('span', {text:'vs ' + e.name}), h('b', {class:e.up > e.down ? 'pos' : e.up < e.down ? 'neg' : '', text:e.up + ' of ' + e.n})))) : null,
+    ps.h2h.length ? h('p', {class:'note', style:'margin:-4px 0 4px', text:'Nights finished ahead of each player, and the money that’s moved between you two in settle-ups.'}) : null,
+    ps.h2h.length ? h('div', {class:'h2h'}, ps.h2h.map(e => h('div', null, h('span', {text:'vs ' + e.name}), h('span', {class:'h2r'}, h('b', {class:e.up > e.down ? 'pos' : e.up < e.down ? 'neg' : '', text:e.up + ' of ' + e.n}), e.money ? h('small', {class:'num ' + cls(e.money), text:signed(e.money)}) : null)))) : null,
     facts.length ? h('h3', {text:'Fun facts'}) : null,
     facts.length ? h('ul', {class:'facts'}, facts.map(f => h('li', null, f))) : null);
   card.querySelectorAll('.pf-grid > div').forEach((x, i) => x.style.setProperty('--i', i));
@@ -3059,7 +3091,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991550';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991600';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
