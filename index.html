@@ -2273,8 +2273,8 @@ function renderPlayerCard(list, st){
       tile('Best night', signed(ps.best.net), fmtWhen(ps.best.s.date), cls(ps.best.net)),
       tile('Worst night', signed(ps.worst.net), fmtWhen(ps.worst.s.date), cls(ps.worst.net)),
       tile('Rank', rank ? '#' + rank + ' of ' + st.length : 'n/a', ps.podium ? 'Top 3 on ' + ps.podium + ' of ' + n + ' nights' : 'No top 3 yet'),
-      tile('Return', (roi > 0 ? '+' : '') + roi + '%', signed(ps.net) + ' on ' + peso(ps.totalIn) + ' bought in', cls(ps.net)),
-      tile('Typical night', signed(ps.median), 'Half your nights are better than this', cls(ps.median)),
+      tile('Return', (roi > 0 ? '+' : roi < 0 ? '−' : '') + Math.abs(roi) + '%', signed(ps.net) + ' on ' + peso(ps.totalIn) + ' bought in', cls(ps.net)),
+      tile('Typical night', signed(ps.median), 'The middle result of all nights played', cls(ps.median)),
       tile('Buy-in per night', peso(Math.round(ps.totalIn / n)), ps.rebuys ? (ps.rebuys / n).toFixed(1).replace(/\.0$/, '') + ' rebuys a night on average' : 'Never rebought'),
       tile('Last ' + ps.last5.length + ' nights', signed(round(sum(ps.last5.map(g => g.net)))), ps.last5.map(g => g.net > 0 ? '▲' : g.net < 0 ? '▼' : '•').join(' '), cls(sum(ps.last5.map(g => g.net)))),
       tile('Settle up', ps.owes ? 'Owes ' + peso(ps.owes) : ps.owed ? 'Owed ' + peso(ps.owed) : 'All square',
@@ -3091,7 +3091,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991600';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991650';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
