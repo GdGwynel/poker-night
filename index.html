@@ -259,6 +259,11 @@
   .owe-sum span{background:#F8DDE0; color:var(--loss); font-weight:800; font-size:.86rem; padding:5px 11px; border-radius:999px}
   .owe-row{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; padding:11px 0; border-top:1px dashed var(--line)}
   .owe-row:first-of-type{border-top:0}
+  .owe-view{display:inline-flex; gap:4px; background:var(--paper-2); border-radius:999px; padding:3px; margin:2px 0 10px}
+  .owe-view button{border:0; background:none; border-radius:999px; padding:6px 14px; font:inherit; font-weight:700; font-size:.86rem; color:var(--ink-2); cursor:pointer}
+  .owe-view button[aria-pressed="true"]{background:var(--ink); color:#fff}
+  .owe-sum span.get{background:#D9F0E2; color:var(--win)}
+  .owe-row .amt.neg{color:var(--loss)} .owe-row .amt.pos{color:var(--win)}
   .owe-row input,.pay input[type=checkbox]{width:22px; height:22px; accent-color:var(--win); color-scheme:light}
   .owe-row .who{font-weight:700}
   .owe-row .who .arrow{color:var(--suit); margin:0 7px}
@@ -2171,8 +2176,45 @@ function renderOwed(){
   };
   const cp = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Copy reminder for Messenger'}); cp.addEventListener('click', () => { if(!unpaidDebts().length){ setMsg(msg, 'Nobody owes anything right now, so there’s nothing to remind.', 'ok'); return; } copyText(remind(), cp); });
   const first = list.slice(0, 5), rest = list.slice(5);
+  // one wallet for two players (GD pays for Cali too): their debts to each other cancel and the rest is netted per person
+  const pair = (store('pokerHousehold') || 'GD,Cali').split(',').map(x => x.trim()).filter(Boolean), pk = pair.map(key);
+  const named = new Set(); for(const ss of S.sessions) for(const p of ss.players) named.add(key(p.name));
+  const canPair = pair.length === 2 && pk.every(k => named.has(k)), hhName = pair.join(' + ');
+  const view = canPair && store('pokerOwedView') === 'hh' ? 'hh' : 'all';
+  const tabs = canPair ? h('div', {class:'owe-view', role:'group', 'aria-label':'Who to show'}, [['all', 'Everyone'], ['hh', hhName + ' view']].map(([v, t]) => {
+    const b = h('button', {type:'button', text:t, 'aria-pressed':String(view === v)}); b.addEventListener('click', () => { store('pokerOwedView', v); renderOwed(); }); return b; })) : null;
+  if(view === 'hh'){
+    const inHH = n => pk.includes(key(n)), per = new Map(); let inside = 0;
+    for(const it of unpaidDebts()){ const x = it.t, a = inHH(x.from), b = inHH(x.to);
+      if(a && b){ inside = round(inside + x.amount); continue; } if(!a && !b) continue;
+      const other = a ? x.to : x.from, e = per.get(key(other)) || {name:other, net:0, items:[]};
+      e.net = round(e.net + (a ? -x.amount : x.amount)); e.items.push(it); per.set(key(other), e); }
+    const L = [...per.values()].filter(e => e.items.length).sort((a, b) => a.net - b.net);
+    const pay = round(-sum(L.filter(e => e.net < 0).map(e => e.net))), get = round(sum(L.filter(e => e.net > 0).map(e => e.net)));
+    const hrow = e => {
+      const r = h('div', {class:'owe-row'}), cb = h('input', {type:'checkbox', 'aria-label':'Mark everything with ' + e.name + ' as paid'});
+      cb.addEventListener('change', async () => {
+        cb.disabled = true; r.classList.toggle('done', cb.checked);
+        try{ for(const {s: ss, t: x} of e.items) applyState(await api({action:'markPaid', id:ss.id, key:tKey(x), paid:cb.checked}));
+          renderBoard(); setMsg(msg, 'Everything with ' + e.name + (cb.checked ? ' marked paid.' : ' marked unpaid.'), 'ok'); if(cb.checked) chipBurst(cb, 14); setTimeout(renderOwed, 900); }
+        catch(err){ cb.checked = !cb.checked; r.classList.toggle('done', cb.checked); setMsg(msg, err.message, 'err'); cb.disabled = false; }
+      });
+      const what = e.net < 0 ? h('span', null, 'You pay ', h('b', {text:e.name})) : e.net > 0 ? h('span', null, h('b', {text:e.name}), ' pays you') : h('span', null, 'Even with ', h('b', {text:e.name}));
+      r.append(cb, h('div', {class:'who'}, what, h('span', {class:'when', text:e.items.map(({s: ss, t: x}) => x.from + ' → ' + x.to + ' ' + peso(x.amount) + ' (' + fmtWhen(ss.date) + ')').join(' · ')})),
+        h('div', {class:'amt num ' + (e.net < 0 ? 'neg' : e.net > 0 ? 'pos' : ''), text:peso(Math.abs(e.net))}));
+      return r;
+    };
+    head.textContent = signed(round(get - pay));
+    box.append(h('div', {class:'sec-head'}, h('h2', {text:'Still owed'}), head), tabs,
+      h('p', {class:'sub', text:hhName + ' as one wallet. Money between you two is left out, and what you owe and are owed with the same person is netted. Ticking a row marks all of its payments paid.'}),
+      h('div', {class:'owe-sum'}, h('span', {text:'You pay ' + peso(pay)}), h('span', {class:'get', text:'You get ' + peso(get)})),
+      ...(L.length ? L.map(hrow) : [h('p', {class:'sub', text:'Nothing open with anyone else.'})]),
+      inside ? h('p', {class:'note', text:'Left out: ' + peso(inside) + ' between ' + hhName + '.'}) : null, msg);
+    stagger(box, '.owe-sum span, .owe-row');
+    return;
+  }
   refresh(true);
-  box.append(h('div', {class:'sec-head'}, h('h2', {text:'Still owed'}), head), sub, sumBox,
+  box.append(h('div', {class:'sec-head'}, h('h2', {text:'Still owed'}), head), tabs, sub, sumBox,
     ...first.map(row),
     rest.length ? h('details', null, h('summary', {text:'Show ' + rest.length + ' more'}), rest.map(row)) : null,
     h('div', {class:'btns'}, cp), msg);
@@ -3091,7 +3133,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991650';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991700';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
