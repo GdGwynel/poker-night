@@ -259,6 +259,7 @@
   .owe-sum span{background:#F8DDE0; color:var(--loss); font-weight:800; font-size:.86rem; padding:5px 11px; border-radius:999px}
   .owe-row{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; padding:11px 0; border-top:1px dashed var(--line)}
   .owe-row:first-of-type{border-top:0}
+  .libre{display:inline-block; margin-left:8px; background:#FFF3D6; border:1px solid #F0D49A; color:#7A5300; border-radius:999px; padding:1px 8px; font-size:.74rem; font-weight:700; vertical-align:middle; white-space:nowrap}
   .owe-view{display:inline-flex; gap:4px; background:var(--paper-2); border-radius:999px; padding:3px; margin:2px 0 10px}
   .owe-view button{border:0; background:none; border-radius:999px; padding:6px 14px; font:inherit; font-weight:700; font-size:.86rem; color:var(--ink-2); cursor:pointer}
   .owe-view button[aria-pressed="true"]{background:var(--ink); color:#fff}
@@ -1575,6 +1576,9 @@ function compute(players){
     }
   }
   const transfers = Math.abs(diff) < 0.005 ? settle(bal, names) : [];
+  // "libre": someone else paid this player's cash in, so they also cover what the player owes; owing the sponsor themselves cancels out
+  const spons = new Map(rows.filter(r => r.sponsor && key(r.sponsor) !== key(r.name)).map(r => [key(r.name), r.sponsor]));
+  for(const t of transfers){ const sp = spons.get(key(t.from)); if(!sp) continue; t.payer = sp; if(key(t.to) === key(sp)) t.covered = true; }
   const winnings = sum(rows.filter(r => r.net > 0).map(r => r.net));
   return {rows, totalIn, totalOut, diff, transfers, prepaid, winnings};
 }
@@ -1597,6 +1601,8 @@ function settle(bal, names){
   return out.sort((a, b) => a.from.localeCompare(b.from) || b.amount - a.amount);
 }
 const tKey = t => t.from + '→' + t.to + '→' + t.amount;
+const payerOf = t => t.payer || t.from;
+const libreTag = t => t.payer ? h('span', {class:'libre', title:'Libre ni ' + t.payer + ': ' + t.payer + ' paid ' + t.from + '’s cash in'}, '🎁 ' + (t.covered ? 'Libre ni ' + t.payer + ', nothing to pay' : 'Libre ni ' + t.payer + ', ' + t.payer + ' pays')) : null;
 
 // Reads the "Cash in / Winnings" text people post in the group chat.
 function parsePaste(txt){
@@ -1966,22 +1972,50 @@ function resultsTable(c){
   const rows = [...c.rows].sort((a, b) => b.net - a.net), pass = rows.some(r => r.gave || r.got);
   return h('div', null, h('div', {class:'tbl-wrap'}, h('table', null,
     h('thead', null, h('tr', null, h('th', {text:'Player'}), h('th', {class:'r', text:'Cash in'}), pass ? h('th', {class:'r', text:'Chips given'}) : null, h('th', {class:'r', text:'Winnings'}), h('th', {class:'r', text:'Net'}))),
-    h('tbody', null, rows.map(r => h('tr', null, h('td', {text:r.name}), h('td', {class:'r', text:peso(r.cashIn)}), pass ? h('td', {class:'r muted', text:passTxt(r)}) : null, h('td', {class:'r', text:peso(r.win)}), h('td', {class:'r ' + cls(r.net), text:signed(r.net)})))),
+    h('tbody', null, rows.map(r => h('tr', null, h('td', null, r.name, r.sponsor ? h('span', {class:'libre', title:r.sponsor + ' paid ' + r.name + '’s cash in'}, '🎁 libre ni ' + r.sponsor) : null), h('td', {class:'r', text:peso(r.cashIn)}), pass ? h('td', {class:'r muted', text:passTxt(r)}) : null, h('td', {class:'r', text:peso(r.win)}), h('td', {class:'r ' + cls(r.net), text:signed(r.net)})))),
     h('tfoot', null, h('tr', null, h('td', {text:'Total'}), h('td', {class:'r', text:peso(c.totalIn)}), pass ? h('td') : null, h('td', {class:'r', text:peso(c.totalOut)}), h('td', {class:'r', text:Math.abs(c.diff) < 0.005 ? '₱0' : signed(c.diff)}))))),
     pass ? h('p', {class:'sub', style:'margin-top:8px', text:'Chips given are chips players handed each other during the game. They’re not cash, so they aren’t in anyone’s cash in, and nobody pays them back.'}) : null);
+}
+// mark that someone else paid a player's cash in (libre): the sponsor then covers what that player owes
+function libreSheet(s){
+  openSheet((d, close) => {
+    const msg = h('div', {class:'msg', role:'status'}); let who = null;
+    const names = s.players.map(p => p.name);
+    const body = h('div');
+    const step = () => {
+      body.replaceChildren();
+      if(!who){
+        body.append(h('p', {class:'sub', text:'Whose cash in was paid by someone else?'}), h('div', {class:'chips', style:'margin:8px 0'}, names.map(n => { const p = s.players.find(x => x.name === n);
+          const b = h('button', {type:'button', class:'chipbtn', text:n + (p.sponsor ? ' (libre ni ' + p.sponsor + ')' : '')}); b.addEventListener('click', () => { who = n; step(); }); return b; })));
+        return;
+      }
+      const cur = (s.players.find(x => x.name === who) || {}).sponsor || '';
+      body.append(h('p', {class:'sub', text:'Who paid ' + who + '’s cash in? They’ll cover what ' + who + ' owes from this game.'}),
+        h('div', {class:'chips', style:'margin:8px 0'}, names.filter(n => n !== who).map(n => { const b = h('button', {type:'button', class:'chipbtn' + (key(n) === key(cur) ? ' on' : ''), text:n}); b.addEventListener('click', () => save(n)); return b; })),
+        cur ? (() => { const b = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Remove libre ni ' + cur}); b.addEventListener('click', () => save('')); return b; })() : null);
+    };
+    const save = async sp => {
+      body.querySelectorAll('button').forEach(b => b.disabled = true);
+      try{ applyState(await api({action:'setSponsor', id:s.id, name:who, sponsor:sp})); renderBoard(); renderOwed(); close(); ptoast(sp ? '🎁 Libre ni ' + sp + ' saved for ' + who : 'Libre removed for ' + who); }
+      catch(e){ setMsg(msg, e.message, 'err'); body.querySelectorAll('button').forEach(b => b.disabled = false); }
+    };
+    d.append(h('h3', {text:'🎁 Libre', style:'margin:0'}), h('p', {class:'note', style:'margin:4px 0 0', text:fmtDate(s.date) + (s.note ? ' · ' + s.note : '')}), body, msg,
+      h('button', {type:'button', class:'btn btn-ghost', style:'width:100%; margin-top:10px', text:'Close', onclick:close}));
+    step();
+  });
 }
 function transfersList(c, paidMap, onToggle, settled){
   const box = h('div');
   if(!c.transfers.length){ box.append(h('p', {class:'sub', text:'Nobody owes anything.'})); return box; }
   for(const t of c.transfers){
-    const k = tKey(t); const done = settled || !!(paidMap && paidMap[k]);
+    const k = tKey(t); const done = settled || t.covered || !!(paidMap && paidMap[k]);
     const row = h('div', {class:'pay' + (done ? ' done' : '')});
     if(onToggle){
-      const cb = h('input', {type:'checkbox', checked:done, disabled:!!settled, 'aria-label':'Mark ' + t.from + ' to ' + t.to + ' as paid'});
+      const cb = h('input', {type:'checkbox', checked:done, disabled:!!settled || !!t.covered, 'aria-label':'Mark ' + t.from + ' to ' + t.to + ' as paid'});
       cb.addEventListener('change', () => onToggle(k, cb.checked, row, cb));
       row.append(cb);
     } else row.append(h('span', {'aria-hidden':'true', text:'•'}));
-    row.append(h('div', {class:'who'}, t.from, h('span', {class:'arrow', text:'→'}), t.to), h('div', {class:'amt num', text:peso(t.amount)}));
+    row.append(h('div', {class:'who'}, t.from, h('span', {class:'arrow', text:'→'}), t.to, libreTag(t)), h('div', {class:'amt num', text:peso(t.amount)}));
     box.append(row);
   }
   return box;
@@ -2129,7 +2163,7 @@ function recapCard(card){
 // ===== Settle extras: money still owed from saved games =====
 function unpaidDebts(){
   const out = [];
-  for(const s of S.sessions){ if(s.settled) continue; const c = compute(s.players); for(const x of c.transfers) if(!(s.paid && s.paid[tKey(x)])) out.push({s, t:x}); }
+  for(const s of S.sessions){ if(s.settled) continue; const c = compute(s.players); for(const x of c.transfers) if(!x.covered && !(s.paid && s.paid[tKey(x)])) out.push({s, t:x}); }
   return out.sort((a, b) => byDateAsc(b.s, a.s));
 }
 function renderOwed(){
@@ -2144,7 +2178,7 @@ function renderOwed(){
   const head = h('span', {class:'count num'}), sub = h('p', {class:'sub'}), sumBox = h('div', {class:'owe-sum'});
   // totals follow the tick boxes, so the reminder and the chips never show money that already landed
   const refresh = first => {
-    const L = unpaidDebts(), owes = new Map(); for(const {t: x} of L) owes.set(x.from, round((owes.get(x.from) || 0) + x.amount));
+    const L = unpaidDebts(), owes = new Map(); for(const {t: x} of L) owes.set(payerOf(x), round((owes.get(payerOf(x)) || 0) + x.amount));
     const total = sum(L.map(x => x.t.amount));
     if(first) cu(head, total, 'peso'); else { delete head.dataset.cu; head._cu = (head._cu || 0) + 1; head.textContent = peso(total); }   // stop any count-up still running
     sub.textContent = L.length ? L.length + ' open payment' + (L.length === 1 ? '' : 's') + ' from saved games. Tick one off when the money lands.' : 'Everything here is ticked off. All square!';
@@ -2165,12 +2199,12 @@ function renderOwed(){
       catch(e){ cb.checked = !cb.checked; r.classList.toggle('done', cb.checked); setMsg(msg, e.message, 'err'); }
       cb.disabled = false;
     });
-    r.append(cb, h('div', {class:'who'}, x.from, h('span', {class:'arrow', text:'→'}), x.to, h('span', {class:'when', text:fmtDate(s.date) + (s.note ? ' · ' + s.note : '')})), h('div', {class:'amt num', text:peso(x.amount)}));
+    r.append(cb, h('div', {class:'who'}, x.from, h('span', {class:'arrow', text:'→'}), x.to, libreTag(x), h('span', {class:'when', text:fmtDate(s.date) + (s.note ? ' · ' + s.note : '')})), h('div', {class:'amt num', text:peso(x.amount)}));
     return r;
   };
   const remind = () => {
     const lines = ['💸 Still owed from poker night', ''];
-    for(const {s, t: x} of unpaidDebts()) lines.push(x.from + ' → ' + x.to + ': ' + peso(x.amount) + ' (' + fmtWhen(s.date) + ')');
+    for(const {s, t: x} of unpaidDebts()) lines.push(x.from + ' → ' + x.to + ': ' + peso(x.amount) + (x.payer ? ' (libre ni ' + x.payer + ', ' + x.payer + ' pays)' : '') + ' (' + fmtWhen(s.date) + ')');
     lines.push('', 'Tick it off on the site once it’s sent: ' + location.href.split('#')[0].split('?')[0] + '#settle');
     return lines.join('\n');
   };
@@ -2185,9 +2219,9 @@ function renderOwed(){
     const b = h('button', {type:'button', text:t, 'aria-pressed':String(view === v)}); b.addEventListener('click', () => { store('pokerOwedView', v); renderOwed(); }); return b; })) : null;
   if(view === 'hh'){
     const inHH = n => pk.includes(key(n)), per = new Map(); let inside = 0;
-    for(const it of unpaidDebts()){ const x = it.t, a = inHH(x.from), b = inHH(x.to);
+    for(const it of unpaidDebts()){ const x = it.t, a = inHH(payerOf(x)), b = inHH(x.to);
       if(a && b){ inside = round(inside + x.amount); continue; } if(!a && !b) continue;
-      const other = a ? x.to : x.from, e = per.get(key(other)) || {name:other, net:0, items:[]};
+      const other = a ? x.to : payerOf(x), e = per.get(key(other)) || {name:other, net:0, items:[]};
       e.net = round(e.net + (a ? -x.amount : x.amount)); e.items.push(it); per.set(key(other), e); }
     const L = [...per.values()].filter(e => e.items.length).sort((a, b) => a.net - b.net);
     const pay = round(-sum(L.filter(e => e.net < 0).map(e => e.net))), get = round(sum(L.filter(e => e.net > 0).map(e => e.net)));
@@ -2574,7 +2608,7 @@ function renderBoard(){
   for(const s of [...list].sort(byDateAsc).reverse()){
     const c = compute(s.players);
     const top = [...c.rows].sort((a, b) => b.net - a.net)[0];
-    const paidCount = c.transfers.filter(t => s.settled || (s.paid && s.paid[tKey(t)])).length;
+    const paidCount = c.transfers.filter(t => s.settled || t.covered || (s.paid && s.paid[tKey(t)])).length;
     const allPaid = paidCount === c.transfers.length;
     const badge = h('span', {class:'badge ' + (allPaid ? 'done' : 'open'), text:allPaid ? 'All paid' : (c.transfers.length - paidCount) + ' unpaid'});
     const det = h('details', {class:'card game'},
@@ -2591,7 +2625,8 @@ function renderBoard(){
     det.append(h('h3', {text:'Results'}), resultsTable(c));
     const copy = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Copy for Messenger'}); copy.addEventListener('click', () => copyText(settleMessage(c, s.date), copy));
     const rc = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Copy night recap'}); rc.addEventListener('click', () => copyText(nightRecap(s), rc));
-    const btns = h('div', {class:'btns'}, copy, rc);
+    const lb = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'🎁 Libre'}); lb.addEventListener('click', () => libreSheet(s));
+    const btns = h('div', {class:'btns'}, copy, rc, lb);
     if(S.pinOk){
       const del = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'Delete game'}); let armed = false;
       del.addEventListener('click', async () => {
@@ -3133,7 +3168,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991700';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991750';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
