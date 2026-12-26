@@ -259,6 +259,9 @@
   .owe-sum span{background:#F8DDE0; color:var(--loss); font-weight:800; font-size:.86rem; padding:5px 11px; border-radius:999px}
   .owe-row{display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:12px; align-items:center; padding:11px 0; border-top:1px dashed var(--line)}
   .owe-row:first-of-type{border-top:0}
+  .tick-by{display:block; font-size:.76rem; color:var(--ink-2); font-weight:600}
+  .pay-hist{margin:8px 0 4px; font-size:.86rem} .pay-hist summary{cursor:pointer; font-weight:700; color:var(--ink-2)}
+  .pay-hist ul{margin:6px 0 0; padding-left:18px; display:grid; gap:3px} .pay-hist .when{color:var(--ink-2)}
   .libre{display:inline-block; margin-left:8px; background:#FFF3D6; border:1px solid #F0D49A; color:#7A5300; border-radius:999px; padding:1px 8px; font-size:.74rem; font-weight:700; vertical-align:middle; white-space:nowrap}
   .owe-view{display:inline-flex; gap:4px; background:var(--paper-2); border-radius:999px; padding:3px; margin:2px 0 10px}
   .owe-view button{border:0; background:none; border-radius:999px; padding:6px 14px; font:inherit; font-weight:700; font-size:.86rem; color:var(--ink-2); cursor:pointer}
@@ -2004,7 +2007,22 @@ function libreSheet(s){
     step();
   });
 }
-function transfersList(c, paidMap, onToggle, settled){
+// payment ticks record who did it; ask for a name once if this device doesn't have one
+async function whoTicks(){
+  let n = (store('pokerName') || '').trim(); if(n) return n;
+  n = await inputBox('Who’s ticking this?', 'Your name goes in the payment history so the group can see who marked it.', 'Your name', 'Save');
+  if(n) store('pokerName', n); return n;
+}
+const fmtTick = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString(undefined, {month:'short', day:'numeric'}) + ', ' + d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'}); };
+const lastTick = (s, k) => { const L = (s && s.paidLog) || []; for(let i = L.length - 1; i >= 0; i--) if(L[i].k === k) return L[i]; return null; };
+const tickLine = (s, k) => { const e = lastTick(s, k); return e ? h('span', {class:'tick-by', text:(e.paid ? '✓ ticked by ' : '↩ unticked by ') + e.by + ' · ' + fmtTick(e.at)}) : null; };
+function payHistory(s){
+  const L = [...((s && s.paidLog) || [])].reverse(); if(!L.length) return null;
+  const txt = k => { const [f, t, a] = String(k).split('→'); return f + ' → ' + t + ' ' + peso(+a); };
+  return h('details', {class:'pay-hist'}, h('summary', {text:'Payment history (' + L.length + ')'}),
+    h('ul', null, L.map(e => h('li', null, h('b', {text:e.by}), (e.paid ? ' marked ' : ' unmarked ') + txt(e.k) + (e.paid ? ' paid' : ''), h('span', {class:'when', text:' · ' + fmtTick(e.at)})))));
+}
+function transfersList(c, paidMap, onToggle, settled, sess){
   const box = h('div');
   if(!c.transfers.length){ box.append(h('p', {class:'sub', text:'Nobody owes anything.'})); return box; }
   for(const t of c.transfers){
@@ -2015,7 +2033,7 @@ function transfersList(c, paidMap, onToggle, settled){
       cb.addEventListener('change', () => onToggle(k, cb.checked, row, cb));
       row.append(cb);
     } else row.append(h('span', {'aria-hidden':'true', text:'•'}));
-    row.append(h('div', {class:'who'}, t.from, h('span', {class:'arrow', text:'→'}), t.to, libreTag(t)), h('div', {class:'amt num', text:peso(t.amount)}));
+    row.append(h('div', {class:'who'}, t.from, h('span', {class:'arrow', text:'→'}), t.to, libreTag(t), sess ? tickLine(sess, k) : null), h('div', {class:'amt num', text:peso(t.amount)}));
     box.append(row);
   }
   return box;
@@ -2190,8 +2208,9 @@ function renderOwed(){
     const cb = h('input', {type:'checkbox', 'aria-label':'Mark ' + x.from + ' to ' + x.to + ' ' + peso(x.amount) + ' as paid'});
     cb.addEventListener('change', async () => {
       cb.disabled = true; r.classList.toggle('done', cb.checked);
+      const by = await whoTicks(); if(!by){ cb.checked = !cb.checked; r.classList.toggle('done', cb.checked); cb.disabled = false; return; }
       try{
-        applyState(await api({action:'markPaid', id:s.id, key:tKey(x), paid:cb.checked})); renderBoard();
+        applyState(await api({action:'markPaid', id:s.id, key:tKey(x), paid:cb.checked, by})); renderBoard();
         const left = refresh(false);
         if(cb.checked && !left){ setMsg(msg, 'That’s the last one. Every saved game is paid up! 🎉', 'ok'); chipBurst(box, 36); }
         else { setMsg(msg, x.from + ' → ' + x.to + (cb.checked ? ' marked paid.' : ' marked unpaid.'), 'ok'); if(cb.checked) chipBurst(cb, 14); }
@@ -2199,7 +2218,7 @@ function renderOwed(){
       catch(e){ cb.checked = !cb.checked; r.classList.toggle('done', cb.checked); setMsg(msg, e.message, 'err'); }
       cb.disabled = false;
     });
-    r.append(cb, h('div', {class:'who'}, x.from, h('span', {class:'arrow', text:'→'}), x.to, libreTag(x), h('span', {class:'when', text:fmtDate(s.date) + (s.note ? ' · ' + s.note : '')})), h('div', {class:'amt num', text:peso(x.amount)}));
+    r.append(cb, h('div', {class:'who'}, x.from, h('span', {class:'arrow', text:'→'}), x.to, libreTag(x), h('span', {class:'when', text:fmtDate(s.date) + (s.note ? ' · ' + s.note : '')}), tickLine(s, tKey(x))), h('div', {class:'amt num', text:peso(x.amount)}));
     return r;
   };
   const remind = () => {
@@ -2229,7 +2248,8 @@ function renderOwed(){
       const r = h('div', {class:'owe-row'}), cb = h('input', {type:'checkbox', 'aria-label':'Mark everything with ' + e.name + ' as paid'});
       cb.addEventListener('change', async () => {
         cb.disabled = true; r.classList.toggle('done', cb.checked);
-        try{ for(const {s: ss, t: x} of e.items) applyState(await api({action:'markPaid', id:ss.id, key:tKey(x), paid:cb.checked}));
+        const by = await whoTicks(); if(!by){ cb.checked = !cb.checked; r.classList.toggle('done', cb.checked); cb.disabled = false; return; }
+        try{ for(const {s: ss, t: x} of e.items) applyState(await api({action:'markPaid', id:ss.id, key:tKey(x), paid:cb.checked, by}));
           renderBoard(); setMsg(msg, 'Everything with ' + e.name + (cb.checked ? ' marked paid.' : ' marked unpaid.'), 'ok'); if(cb.checked) chipBurst(cb, 14); setTimeout(renderOwed, 900); }
         catch(err){ cb.checked = !cb.checked; r.classList.toggle('done', cb.checked); setMsg(msg, err.message, 'err'); cb.disabled = false; }
       });
@@ -2615,10 +2635,12 @@ function renderBoard(){
       h('summary', null, h('span', {class:'t', text:fmtDate(s.date) + (s.note ? ' · ' + s.note : '')}, isAll ? h('span', {class:'gbadge', text:groupOf(s)}) : null), h('span', {class:'m', text:c.rows.length + ' players · ' + peso(c.totalIn) + ' in play · top: ' + top.name + ' ' + signed(top.net)}), badge));
     det.append(h('h3', {style:'margin-top:0', text:'Who pays who'}), transfersList(c, s.paid, async (k, val, row, cb) => {
       cb.disabled = true;
-      try{ applyState(await api({action:'markPaid', id:s.id, key:k, paid:val})); row.classList.toggle('done', val); const ns = S.sessions.find(x => x.id === s.id); const pc = c.transfers.filter(t => ns && ns.paid && ns.paid[tKey(t)]).length; badge.className = 'badge ' + (pc === c.transfers.length ? 'done' : 'open'); badge.textContent = pc === c.transfers.length ? 'All paid' : (c.transfers.length - pc) + ' unpaid'; s.paid = ns ? ns.paid : s.paid; renderOwed(); if(val) chipBurst(pc === c.transfers.length ? badge : cb, pc === c.transfers.length ? 28 : 14); }
+      const by = await whoTicks(); if(!by){ cb.checked = !val; row.classList.toggle('done', !val); cb.disabled = false; return; }
+      try{ applyState(await api({action:'markPaid', id:s.id, key:k, paid:val, by})); { const ns = S.sessions.find(x => x.id === s.id), old = row.querySelector('.tick-by'), nl = tickLine(ns, k); if(old) old.remove(); if(nl) row.querySelector('.who').append(nl); } row.classList.toggle('done', val); const ns = S.sessions.find(x => x.id === s.id); const pc = c.transfers.filter(t => ns && ns.paid && ns.paid[tKey(t)]).length; badge.className = 'badge ' + (pc === c.transfers.length ? 'done' : 'open'); badge.textContent = pc === c.transfers.length ? 'All paid' : (c.transfers.length - pc) + ' unpaid'; s.paid = ns ? ns.paid : s.paid; renderOwed(); if(val) chipBurst(pc === c.transfers.length ? badge : cb, pc === c.transfers.length ? 28 : 14); }
       catch(e){ cb.checked = !val; alertInline(det, e.message); }
       cb.disabled = false;
-    }, s.settled));
+    }, s.settled, s));
+    { const ph = payHistory(s); if(ph) det.append(ph); }
     if(s.settled) det.append(h('p', {class:'note', text:'Imported from the group’s earlier games and marked as settled.'}));
     if(c.prepaid.length) det.append(h('p', {class:'note', text:'Already settled at the table: ' + c.prepaid.map(x => x.from + ' paid ' + x.to + ' ' + peso(x.amount)).join(', ') + '.'}));
     if(s.awards && s.awards.length) det.append(h('div', {class:'recap'}, h('h3', {text:'Awards'}), awardsGrid(s.awards)));
@@ -3168,7 +3190,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991750';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991800';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
