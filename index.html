@@ -5029,6 +5029,19 @@ async function leaveTable(){
   if(live && me.allIn){ ptoast('You’re all in. You can cash out as soon as this hand ends.', 'err'); return; }
   if(await confirmBox('Cash out ' + peso(me.stack + me.pendingRebuy) + '?', (live ? 'You’ll fold this hand. ' : '') + 'Your chips are counted as your cash-out for this game. You can sit down again later.', 'Cash out', false, 'Stay')) psend({t:'leave'});
 }
+// one person on two seats (a second device): fold the name that left into the one still playing, money and stats, as if it was one seat all night
+function combineBox(s, rows, close){
+  const gone = rows.filter(r => !r.seat), all = rows.map(r => r.l.name); if(!gone.length || all.length < 2) return null;
+  const opt = (v, sel) => h('option', {value:v, text:v, selected:!!sel});
+  const from = h('select', {'aria-label':'Player who left'}, gone.map((r, k) => opt(r.l.name, k === 0)));
+  const to = h('select', {'aria-label':'Combine into'});
+  const fillTo = () => { to.replaceChildren(...all.filter(n => key(n) !== key(from.value)).map(n => opt(n))); }; fillTo(); from.addEventListener('change', fillTo);
+  const go = h('button', {type:'button', class:'btn btn-ghost', text:'🔗 Combine'});
+  go.addEventListener('click', async () => { const a = from.value, b = to.value; if(!a || !b) return; close();
+    if(await confirmBox('Combine ' + a + ' into ' + b + '?', a + '’s cash-ins, cash-outs, chips passed and stats for this game move to ' + b + ', and ' + a + ' disappears from this game, as if ' + b + ' played on one seat all night. Money totals don’t change.', 'Combine', true, 'Cancel')) psend({t:'merge', from:a, to:b}); });
+  return h('div', null, h('h3', {text:'Combine players'}), h('p', {class:'note', style:'margin:0 0 6px', text:'Same person on two seats? Fold the one who left into the other.'}),
+    h('div', {style:'display:flex; gap:8px; align-items:center; flex-wrap:wrap'}, from, h('span', {text:'into'}), to, go));
+}
 function sessionSheet(){
   const s = P.s; if(!s) return;
   openSheet((d, close) => {
@@ -5052,6 +5065,7 @@ function sessionSheet(){
     const bl = h('div', {class:'chips'}, [[5, 10], [10, 20], [20, 40], [50, 100]].map(([a, b]) => { const x = h('button', {type:'button', class:'chipbtn', text:'₱' + a + ' / ₱' + b, 'aria-pressed':String(s.nextBlinds ? s.nextBlinds.sb === a && s.nextBlinds.bb === b : s.blinds.sb === a && s.blinds.bb === b)}); x.addEventListener('click', () => { psend({t:'blinds', sb:a, bb:b}); close(); }); return x; }));
     d.append(h('div', {class:'sh-head'}, h('div', null, h('h2', {text:'This game'}), h('p', {class:'sub', style:'margin:0', text:'Started ' + clock(s.session.started) + '. Everyone’s cash-ins, like the Settle up tab.'})), h('button', {type:'button', class:'sh-x', 'aria-label':'Close', text:'×', onclick:close})),
       rows.length ? h('div', {class:'tbl-wrap'}, tbl) : h('p', {class:'sub', text:'Nobody has cashed in yet.'}), check,
+      combineBox(s, rows, close),
       h('h3', {text:'Blinds'}), bl, s.hand ? h('p', {class:'note', text:s.nextBlinds ? 'Changing to ₱' + s.nextBlinds.sb + ' / ₱' + s.nextBlinds.bb + ' from the next hand.' : 'A change now starts with the next hand.'}) : null,
       h('div', {class:'sh-foot', style:'margin-top:16px'}, fin));
   });
