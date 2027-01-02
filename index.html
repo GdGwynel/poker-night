@@ -3190,7 +3190,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991800';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991850';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -4170,10 +4170,7 @@ function buildRoom(root){
   const scene = $('#pScene');
   glStart(scene);
   if(store('pokerMusic') === '1' && !P.music){ const go = () => { document.removeEventListener('pointerdown', go, true); if(!P.music && $('#pScene')) setMusic(true); }; document.addEventListener('pointerdown', go, true); }
-  if(!reduceMotion() && matchMedia('(hover:hover)').matches){
-    scene.addEventListener('pointermove', e => { const r = scene.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; scene.style.setProperty('--px', (50 + (x - .5) * 16) + '%'); scene.style.setProperty('--tilt', (54 + (y - .5) * 4) + 'deg'); });
-    scene.addEventListener('pointerleave', () => { scene.style.removeProperty('--px'); scene.style.removeProperty('--tilt'); });
-  }
+  // the 2D table stays still: no tilt following the mouse
   // hold Space to peek on a keyboard
   if(!P.keysBound){ P.keysBound = true;
     document.addEventListener('keydown', e => { if(e.code === 'Space' && !$('#view-play').hidden && !e.repeat && !e.target.closest('input,textarea,button,select')){ e.preventDefault(); peek(true); } });
