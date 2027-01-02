@@ -866,6 +866,16 @@
   .throw-b span{font-size:2rem; line-height:1} .throw-b small{font-weight:700; font-size:.72rem; color:var(--ink-2)}
   .throw-b:active{transform:scale(.92)}
   .thrown{position:absolute; left:0; top:0; z-index:30; font-size:2.2rem; pointer-events:none; margin:-1.1rem 0 0 -1.1rem; filter:drop-shadow(0 6px 6px rgba(0,0,0,.5))}
+  .fxp{position:absolute; left:0; top:0; z-index:31; pointer-events:none; font-size:1.5rem; margin:-.75rem 0 0 -.75rem; will-change:transform}
+  .ptable-wrap.boom{animation:boomShake .5s} @keyframes boomShake{15%{translate:-10px 4px} 30%{translate:9px -6px} 45%{translate:-7px 5px} 60%{translate:5px -3px} 80%{translate:-2px 1px}}
+  .scr-splat{position:fixed; inset:0; z-index:90; pointer-events:none; display:grid; place-items:center; animation:scrSplat 2.6s ease-in forwards}
+  .scr-splat span{font-size:min(60vw, 60vh); filter:drop-shadow(0 20px 30px rgba(0,0,0,.45)); animation:scrHit .35s cubic-bezier(.2,1.6,.4,1)}
+  .scr-splat i{position:absolute; width:14vmin; height:22vmin; border-radius:50%; background:radial-gradient(#FFF7D6, #F3D891 70%); opacity:.85; filter:blur(1px)}
+  .scr-splat i:nth-of-type(1){left:18%; top:20%} .scr-splat i:nth-of-type(2){right:16%; top:30%; transform:scale(.7)} .scr-splat i:nth-of-type(3){left:40%; bottom:14%; transform:scale(.5)}
+  @keyframes scrHit{from{transform:scale(2.2); opacity:0}} @keyframes scrSplat{0%, 55%{transform:none; opacity:1} 100%{transform:translateY(40vh); opacity:0}}
+  .seat .emote-s.fx-10, .mebar .emote-s.fx-10{animation:floatUp 2.1s ease-out forwards, skullShake .2s linear 6} @keyframes skullShake{50%{rotate:12deg}}
+  .seat .emote-s.fx-14, .mebar .emote-s.fx-14{animation:clownBounce 2.1s ease-out forwards} @keyframes clownBounce{0%{transform:translate(-50%,0) scale(.3)} 15%{transform:translate(-50%,-40px) scale(1.4)} 30%{transform:translate(-50%,0) scale(1,.7)} 45%{transform:translate(-50%,-30px) scale(1.2)} 60%{transform:translate(-50%,0) scale(1.1,.8)} 75%{transform:translate(-50%,-14px) scale(1)} 100%{transform:translate(-50%,-60px); opacity:0}}
+  .seat .emote-s.fx-1, .mebar .emote-s.fx-1{animation:floatUp 2.1s ease-out forwards, rofl .5s linear 4} @keyframes rofl{to{rotate:360deg}}
   .splat{position:absolute; z-index:30; pointer-events:none; font-size:3rem; transform:translate(-50%,-50%); animation:splat 1.5s ease-out forwards}
   @keyframes splat{0%{transform:translate(-50%,-50%) scale(.4)} 15%{transform:translate(-50%,-50%) scale(1.6) rotate(-8deg)} 30%{transform:translate(-50%,-50%) scale(1.2) rotate(4deg)} 80%{opacity:1} 100%{transform:translate(-50%,-30%) scale(1.1); opacity:0}}
   .seat.hit .plate, .mebar.hit{animation:hitShake .5s} @keyframes hitShake{20%{translate:-6px 0} 40%{translate:5px 0} 60%{translate:-3px 0} 80%{translate:2px 0}}
@@ -899,7 +909,7 @@
   .emo-wrap{position:relative; display:inline-flex} .emo-wrap .emotes{position:absolute; bottom:calc(100% + 6px); right:0; display:none; background:var(--paper); padding:6px; border-radius:999px; box-shadow:0 8px 20px rgba(0,0,0,.3); z-index:8; gap:4px; flex-wrap:nowrap}
   .emo-wrap{flex-wrap:wrap; justify-content:center; align-items:center; gap:4px; max-width:100%}
   .emo-wrap .emotes.open{display:flex; position:static; box-shadow:0 2px 8px rgba(0,0,0,.18); flex-wrap:wrap; justify-content:center; max-width:100%} .emo-tog{width:38px; height:38px}
-  @media (max-width:520px){ .emo-wrap .emotes.open{display:grid; grid-template-columns:repeat(3, 38px); border-radius:18px} } /* phones: a tidy 3 x 2 instead of 5 + 1 */
+  @media (max-width:520px){ .emo-wrap .emotes.open{display:grid; grid-template-columns:repeat(6, 38px); border-radius:18px} } /* phones: a tidy 6 x 3 grid */
   .wait-row{display:flex; align-items:center; justify-content:center; gap:10px; width:100%}
   .ticker{cursor:pointer} .ticker:not(.open){max-height:1.9em !important; overflow:hidden !important} .ticker:not(.open) div:not(:last-child){display:none}
   .ticker:not(.open)::after{content:'▴ history'; position:absolute; right:10px; bottom:6px; font-size:.68rem; opacity:.55}
@@ -4889,7 +4899,7 @@ function renderActions(s){
   if(s.kick && me && s.kick.seat !== s.me){ const voted = s.kick.by.includes(me.name), vb = h('button', {type:'button', class:'btn btn-sm ' + (voted ? 'btn-ghost' : 'btn-red'), text:voted ? 'You voted' : 'Vote yes', disabled:voted});
     vb.addEventListener('click', () => { vb.disabled = true; psend({t:'votekick', seat:s.kick.seat}); });
     bar.append(h('div', {class:'kickbar'}, h('span', {text:'🗳 Cash out ' + s.kick.name + '? ' + s.kick.by.length + ' of ' + s.kick.need + ' votes'}), vb)); }
-  const emoList = h('div', {class:'emotes' + (P.emoOpen ? ' open' : '')}, ['😂', '🔥', '😱', '👏', '😎', '🙏'].map(e => { const b = h('button', {type:'button', class:'emo', text:e, 'aria-label':'React ' + e}); b.addEventListener('click', () => { psend({t:'emote', e}); P.emoOpen = false; emoList.classList.remove('open'); }); return b; }));
+  const emoList = h('div', {class:'emotes' + (P.emoOpen ? ' open' : '')}, EMOS.map(e => { const b = h('button', {type:'button', class:'emo', text:e, 'aria-label':'React ' + e}); b.addEventListener('click', () => { psend({t:'emote', e}); P.emoOpen = false; emoList.classList.remove('open'); }); return b; }));
   const emoBtn = h('button', {type:'button', class:'emo emo-tog', text:'😀', 'aria-label':'React', title:'React'}); emoBtn.addEventListener('click', () => { P.emoOpen = !P.emoOpen; emoList.classList.toggle('open', P.emoOpen); });
   const emotes = h('div', {class:'emo-wrap'}, emoBtn, emoList);
   if(!me){
@@ -5334,7 +5344,33 @@ function paintActs(s){
     const want = t ? 'bubble show stay ' + c : 'bubble'; if(b.textContent !== (t || '') || b.className !== want){ b.textContent = t || ''; b.className = want; } }
 }
 function bubble(seat, text, cls){ setAct(seat, text === 'ALL IN!' ? 'All in' : text, cls); const el = P.seatEls && P.seatEls[seat]; if(!el) return; const b = el.querySelector('.bubble'); b.textContent = text; b.className = 'bubble show pop ' + (cls || ''); clearTimeout(b._t); b._t = setTimeout(() => { b._t = null; if(P.s) paintActs(P.s); }, 2600); }
-const THROWS = [['🍅', 'Tomato'], ['🌹', 'Rose'], ['🍺', 'Beer'], ['💋', 'Kiss'], ['🧻', 'Tissue'], ['🎉', 'Party'], ['🐟', 'Fish'], ['👑', 'Crown']];
+const THROWS = [['🍅', 'Tomato'], ['🌹', 'Rose'], ['🍺', 'Beer'], ['💋', 'Kiss'], ['🧻', 'Tissue'], ['🎉', 'Party'], ['🐟', 'Fish'], ['👑', 'Crown'],
+  ['🥧', 'Pie'], ['🥚', 'Egg'], ['🍌', 'Banana'], ['🧨', 'Firecracker'], ['🐔', 'Chicken'], ['💰', 'Money bag'], ['💘', 'Cupid'], ['🩴', 'Tsinelas']];
+// reactions: each of these also plays its own little effect (older versions just float the emoji)
+const EMOS = ['😂', '🤣', '🔥', '😱', '👏', '😎', '🙏', '😭', '🤑', '🥳', '💀', '🤯', '😴', '🥶', '🤡', '🙈', '😤', '🫡'];
+const EMO_FX = {'😭':['💧', 10, 'fall'], '🔥':['🔥', 9, 'burst'], '🤑':['💸', 12, 'rain'], '🥳':['🎊', 14, 'burst'], '🤯':['💥', 8, 'burst'], '😴':['💤', 4, 'rise'], '🥶':['❄️', 10, 'rain'],
+  '🤡':['🎈', 5, 'rise'], '👏':['👏', 6, 'burst'], '😂':['😂', 5, 'burst'], '🤣':['🤣', 5, 'roll'], '💀':['👻', 3, 'rise'], '😤':['💨', 6, 'burst'], '🙏':['✨', 8, 'burst'], '😱':['❗', 5, 'burst'], '😎':['✨', 6, 'burst'], '🫡':['🎖️', 1, 'rise'], '🙈':['🙉', 2, 'burst']};
+const HIT_FX = {'🥚':['🍳', 1, 'burst'], '🧨':['💥', 10, 'burst'], '🐔':['🪶', 10, 'fall'], '💰':['🪙', 12, 'burst'], '💘':['💕', 8, 'rise'], '🍌':['🍌', 3, 'roll'], '🎉':['🎊', 12, 'burst'], '🌹':['🌸', 8, 'fall'], '💋':['💕', 5, 'rise'], '🩴':['💫', 5, 'burst']};
+// a puff of little emoji around a point in the scene: burst outward, rain or fall down, rise up, or roll sideways
+function fxBurst(x, y, g, n, mode){
+  const sc = $('#pScene'); if(!sc || reduceMotion()) return;
+  for(let k = 0; k < n; k++){
+    const el = h('span', {class:'fxp', text:g}); el.style.left = x + 'px'; el.style.top = y + 'px'; sc.append(el);
+    const a = Math.random() * Math.PI * 2, r = 50 + Math.random() * 70, sx = (Math.random() - .5) * 140, d = 900 + Math.random() * 700, delay = Math.random() * (mode === 'rain' ? 600 : 180);
+    const rot = (Math.random() - .5) * 720;
+    const kf = mode === 'fall' ? [{transform:`translate(${sx * .3}px,-10px) scale(.6)`, opacity:1}, {transform:`translate(${sx}px,${110 + Math.random() * 60}px) rotate(${rot}deg) scale(1)`, opacity:0}]
+      : mode === 'rain' ? [{transform:`translate(${sx}px,-90px) scale(.8)`, opacity:0}, {transform:`translate(${sx}px,-60px) scale(.9)`, opacity:1, offset:.15}, {transform:`translate(${sx * 1.1}px,${90 + Math.random() * 50}px) rotate(${rot / 3}deg)`, opacity:0}]
+      : mode === 'rise' ? [{transform:`translate(${sx * .2}px,0) scale(.5)`, opacity:0}, {transform:`translate(${sx * .4}px,-30px) scale(1)`, opacity:1, offset:.2}, {transform:`translate(${sx * .8}px,-${120 + Math.random() * 60}px) scale(1.2)`, opacity:0}]
+      : mode === 'roll' ? [{transform:'translate(0,0) rotate(0)', opacity:1}, {transform:`translate(${(k % 2 ? 1 : -1) * (120 + Math.random() * 60)}px,${20 + Math.random() * 30}px) rotate(${(k % 2 ? 1 : -1) * 720}deg)`, opacity:0}]
+      : [{transform:'translate(0,0) scale(.3)', opacity:1}, {transform:`translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) rotate(${rot}deg) scale(1.1)`, opacity:1, offset:.6}, {transform:`translate(${Math.cos(a) * r * 1.2}px,${Math.sin(a) * r * 1.2 + 30}px) rotate(${rot}deg) scale(.9)`, opacity:0}];
+    el.animate(kf, {duration:d, delay, easing:'cubic-bezier(.2,.7,.3,1)', fill:'both'}).onfinish = () => el.remove();
+  }
+}
+function fxAtEl(el, fx){ const sc = $('#pScene'); if(!sc || !el || !fx) return; const R0 = sc.getBoundingClientRect(), r = el.getBoundingClientRect(); fxBurst(r.left - R0.left + r.width / 2, r.top - R0.top + r.height / 2 - 20, fx[0], fx[1], fx[2]); }
+// a pie or an egg to the face: it lands on your screen and slides off
+function screenSplat(e){
+  if(reduceMotion()) return; const o = h('div', {class:'scr-splat', 'aria-hidden':'true'}, h('span', {text:e === '🥚' ? '🍳' : '🥧'}), h('i'), h('i'), h('i')); document.body.append(o); setTimeout(() => o.remove(), 2600);
+}
 function shuffleDeck(ms){
   const sc = $('#pScene'), bd = $('#pBoard'); if(!sc || !bd || !ms) return;
   const R0 = sc.getBoundingClientRect(), rb = bd.getBoundingClientRect();
@@ -5444,9 +5480,12 @@ function throwAt(from, to, e){
     if(b){ b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
     if(P.gl) try{ P.gl.react(to, 'emote', {e}); }catch(x){}
     if(P.s && to === P.s.me) buzz([30, 30, 60]);
+    if(HIT_FX[e]) fxBurst(x1, y1, HIT_FX[e][0], HIT_FX[e][1], HIT_FX[e][2]);
+    if(e === '🧨'){ sfx('fold'); const s2 = $('#pScene'); if(s2){ s2.classList.remove('boom'); void s2.offsetWidth; s2.classList.add('boom'); setTimeout(() => s2.classList.remove('boom'), 600); } }
+    if(meHit && (e === '🥧' || e === '🥚')) screenSplat(e);
   };
 }
-function floatEmote(seat, e){ if(P.gl) try{ P.gl.react(seat, 'emote', {e}); }catch(x){} const host = P.s && seat === P.s.me ? (P.meEl || $('#pMe')) : P.seatEls && P.seatEls[seat]; if(!host) return; const el = h('span', {class:'emote-s', text:e}); host.append(el); setTimeout(() => el.remove(), 2200); }
+function floatEmote(seat, e){ if(P.gl) try{ P.gl.react(seat, 'emote', {e}); }catch(x){} const host = P.s && seat === P.s.me ? (P.meEl || $('#pMe')) : P.seatEls && P.seatEls[seat]; if(!host) return; const el = h('span', {class:'emote-s' + (EMO_FX[e] ? ' fx-' + EMOS.indexOf(e) : ''), text:e}); host.append(el); setTimeout(() => el.remove(), 2200); if(EMO_FX[e]) fxAtEl(host, EMO_FX[e]); if(e === '🤡') sfx('pop'); }
 // The server sends one event per update, so the move that closes a betting round ("Bluffy calls")
 // arrives together with the next card and gets replaced by it. Read the missed move from the table log
 // and show its bubble and callout anyway.
