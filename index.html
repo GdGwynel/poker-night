@@ -706,6 +706,7 @@
   .room.myturn .myturn-ring{display:block; position:absolute; inset:0; z-index:8; pointer-events:none; border-radius:inherit; box-shadow:inset 0 0 0 3px #D9A93A, inset 0 0 60px rgba(243,216,145,.35); animation:myTurn 1.6s ease-in-out infinite}
   @keyframes myTurn{50%{box-shadow:inset 0 0 0 4px #F3D891, inset 0 0 120px rgba(243,216,145,.55)}}
   .room.myturn .myturn-flag{display:block; position:absolute; left:12px; top:10px; z-index:9; pointer-events:none; background:linear-gradient(#F7DE8B, #D9A93A); color:#3A2400; font-weight:900; font-size:.95rem; padding:6px 16px; border-radius:999px; box-shadow:0 6px 20px rgba(0,0,0,.45), 0 0 24px rgba(243,216,145,.6); animation:flagBob 1.6s ease-in-out infinite; white-space:nowrap} @keyframes flagBob{50%{transform:scale(1.06)}}
+  .room.nudged .myturn-ring{animation:nudgeFlash .3s ease-in-out 6 alternate} @keyframes nudgeFlash{to{box-shadow:inset 0 0 0 6px #FF5A6E, inset 0 0 140px rgba(255,90,110,.6)}}
   @media (prefers-reduced-motion:reduce){ .room.myturn .myturn-ring, .room.myturn .myturn-flag{animation:none} }
   .seat .plate{margin-top:-6px; background:rgba(20,18,22,.9); color:var(--paper); border-radius:10px; padding:3px 8px 4px; text-align:center; min-width:76px; box-shadow:0 4px 10px rgba(0,0,0,.4); position:relative; z-index:1}
   .seat .nm{font-weight:800; font-size:.8rem; max-width:84px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
@@ -3202,7 +3203,7 @@ setInterval(async () => {
 }, 6000);
 
 // ===== Play online (live table on Cloudflare) =====
-const BUILD = 'b1796991850';   // changes on every publish; the page checks for a newer one
+const BUILD = 'b1796991900';   // changes on every publish; the page checks for a newer one
 setInterval(async () => { try{ if(document.hidden || $('#updBar')) return; const t = await (await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'})).text(); const m = t.match(/const BUILD = '(b\d+)'/);
   if(m && m[1] !== BUILD){ const bar = h('button', {type:'button', id:'updBar', class:'upd-bar', text:'✨ New update ready. Tap to refresh'}); bar.addEventListener('click', () => location.reload()); document.body.append(bar); } }catch(e){} }, 60000);
 const TABLE_URL = (new URLSearchParams(location.search).get('table') || 'https://poker-night-table.gdgwynel.workers.dev').replace(/\/$/, '');
@@ -3243,6 +3244,14 @@ function moveSay(ev, s){
   let t = Math.random() < .55 ? V[0] : V[1 + Math.floor(Math.random() * (V.length - 1))];
   if(t === P.lastSaid) t = V[(V.indexOf(t) + 1) % V.length];
   P.lastSaid = t; dealerSay(t);
+}
+// someone pressed Hurry up on you: sound, buzz and a big reminder, nothing else changes
+function nudged(from){
+  const x = P.s && P.s.seats[from]; const n = x ? x.name : 'Someone';
+  sfx('turn'); setTimeout(() => sfx('turn'), 350); buzz([120, 80, 120, 80, 200]);
+  ptoast('⏰ ' + n + ' says it’s your turn!', 'err');
+  const rm = $('.room'); if(rm){ rm.classList.remove('nudged'); void rm.offsetWidth; rm.classList.add('nudged'); setTimeout(() => rm.classList.remove('nudged'), 1800); }
+  if(document.hidden){ const t0 = document.title; document.title = '⏰ Your turn!'; setTimeout(() => { if(document.title === '⏰ Your turn!') document.title = t0; }, 8000); }
 }
 function buzz(p){ try{ if(store('pokerBuzz') !== '0' && navigator.vibrate) navigator.vibrate(p); }catch(e){} }
 // when it's your turn and you're in another tab, the tab title blinks
@@ -3526,7 +3535,7 @@ function pconnect(){
     else if(m.t === 'peek') seatPeek(m.seat, m.on);
     else if(m.t === 'emote' && /^♪/.test(m.e || '')){ const x = P.s && P.s.seats[m.seat]; setStation(m.e.slice(1), m.seat === (P.s && P.s.me) ? null : (x ? x.name : 'Someone')); }
     else if(m.t === 'emote' && m.ghost){ if(!ghostFxOff() || (P.s && P.s.myGhost === m.ghost)){ if(m.to != null) throwAt(null, m.to, m.e); else ghostBubble(m.ghost, m.gname, m.e, true); } }
-    else if(m.t === 'emote'){ if(m.to != null) throwAt(m.seat, m.to, m.e); else floatEmote(m.seat, m.e); }
+    else if(m.t === 'emote'){ if(m.e === '⏰' && m.to != null && P.s && m.to === P.s.me && m.seat !== P.s.me) nudged(m.seat); if(m.to != null) throwAt(m.seat, m.to, m.e); else floatEmote(m.seat, m.e); }
     else if(m.t === 'haunt') haunt(m);
     else if(m.t === 'gsay'){ if(!ghostFxOff() || (P.s && P.s.myGhost === m.ghost)) ghostBubble(m.ghost, m.name, m.text); }
     else if(m.t === 'gpos'){ const g = P.s && (P.s.ghosts || []).find(x => x.id === m.id); if(g){ g.a = m.a; g.d = m.d; if(P.gl && P.gl.setGhosts) P.gl.setGhosts(P.s.ghosts, P.s.myGhost); } }
@@ -4934,7 +4943,12 @@ function renderActions(s){
     // a bot taking its time: anyone seated can tell it to hurry up
     const tb = s.hand.toAct >= 0 ? s.seats[s.hand.toAct] : null, hur = tb && tb.bot ? h('button', {type:'button', class:'btn btn-ghost btn-sm', text:'⏩ Hurry up', title:'Make ' + tb.name + ' act now'}) : null;
     if(hur) hur.addEventListener('click', () => { hur.disabled = true; hur.textContent = '⏩ Hurrying…'; psend({t:'hurry'}); });
-    bar.append(h('div', {class:'wait-row'}, h('div', {class:'act-msg', text:me.folded ? 'You folded. Next hand soon.' : me.allIn ? 'You’re all in. Good luck!' : (who ? who + ' is thinking…' : '')}), hur, emotes), who ? h('div', {class:'turnbar small', id:'pTurnBar'}, h('i'), h('span', {class:'num'})) : null);
+    // a real player taking a while: a friendly nudge (no time penalty), once every 20 seconds
+    let nud = null;
+    if(tb && !tb.bot && s.hand.toAct !== s.me){ const wait = P.nudgeAt && P.nudgeAt.seat === s.hand.toAct && Date.now() - P.nudgeAt.t < 20000;
+      nud = h('button', {type:'button', class:'btn btn-ghost btn-sm', text:wait ? '🔔 Nudged' : '🔔 Hurry up', title:'Remind ' + tb.name + ' it’s their turn (no time penalty)', disabled:!!wait});
+      if(!wait) nud.addEventListener('click', () => { P.nudgeAt = {seat:s.hand.toAct, t:Date.now()}; nud.disabled = true; nud.textContent = '🔔 Nudged'; psend({t:'emote', e:'⏰', to:s.hand.toAct}); }); }
+    bar.append(h('div', {class:'wait-row'}, h('div', {class:'act-msg', text:me.folded ? 'You folded. Next hand soon.' : me.allIn ? 'You’re all in. Good luck!' : (who ? who + ' is thinking…' : '')}), hur, nud, emotes), who ? h('div', {class:'turnbar small', id:'pTurnBar'}, h('i'), h('span', {class:'num'})) : null);
     return;
   }
   if(s.finishing){ const b = h('button', {type:'button', class:'btn btn-red', text:'Show results now'}); b.addEventListener('click', () => { b.disabled = true; psend({t:'finish'}); });
