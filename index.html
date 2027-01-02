@@ -4024,7 +4024,7 @@ function settingsSheet(){
         sw('🎙️', 'Clean up mic noise', 'Cuts hiss and static when you’re not talking. Turn your mic off and on to apply', store('pokerMicClean') !== '0', on => store('pokerMicClean', on ? '1' : '0')),
         sw('🎲', 'Games when folded', 'Who wins?, stacker, 21, chip catch and snake while you wait', store('pokerMini') !== '0', on => { store('pokerMini', on ? '1' : '0'); if(P.s) miniGame(P.s); }),
         sw('🃏', 'Four-colour deck', 'Clubs green and diamonds yellow, like pro poker', store('pokerFour') === '1', on => { store('pokerFour', on ? '1' : '0'); document.documentElement.classList.toggle('four', on); }),
-        sw(isGD() ? '🧠' : '💡', isGD() ? 'GTO coach' : 'Suggested move', isGD() ? 'Position-based advice on your turn, with a guide' : 'A tip on your turn: your chance to win vs the price to call', store('pokerSuggest') === '1', on => { store('pokerSuggest', on ? '1' : '0'); if(P.s){ const b = $('#pAct'); if(b) b.dataset.k = ''; renderActions(P.s); } }),
+        sw('🧠', 'GTO coach', 'Position-based advice on your turn, with a guide', store('pokerSuggest') === '1', on => { store('pokerSuggest', on ? '1' : '0'); if(P.s){ const b = $('#pAct'); if(b) b.dataset.k = ''; renderActions(P.s); } }),
         sw('🧠', 'Show what I have', 'Names your best hand while you look at your cards', store('pokerRead') !== '0', on => { store('pokerRead', on ? '1' : '0'); updateRead(P.s); }),
         sw('👁', 'Keep my cards face up', 'Off: press and hold to peek', P.showCards, on => { P.showCards = on; store('pokerShowCards', on ? '1' : '0'); const w = $('#pHole'); if(w) w.classList.toggle('faceup', on); })),
       h('div', {class:'set-group'}, h('div', {class:'set-h', text:'Table'}),
@@ -4580,7 +4580,6 @@ function suggestOld(s, o){
 }
 function suggestBox(s, o){
   if(store('pokerSuggest') !== '1' || !s.hand) return null;
-  if(!isGD()) return suggestOld(s, o);
   const me = s.seats[s.me]; if(!me || !me.cards || me.cards[0] === '??') return null;
   const opp = s.seats.filter((x, i) => x && i !== s.me && x.inHand && !x.folded).length; if(!opp) return null;
   const bb = s.blinds.bb, pot = o.pot, r5 = x => Math.max(5, Math.round(x / 5) * 5), to = x => peso(Math.min(o.maxTo, Math.max(o.minTo, r5(x))));
