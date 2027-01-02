@@ -3567,6 +3567,7 @@ setInterval(pollTableStatus, 15000);
 function onTableState(s){
   P.skew = s.now - Date.now();
   P.prev = P.s; P.s = s;
+  micRestore(s);
   const ev = s.event;
   if(s.me >= 0 && P.prev && Array.isArray(s.ghosts)){ const was = new Set((P.prev.ghosts || []).map(g => g.id)); for(const g of s.ghosts) if(!was.has(g.id)) ptoast('👻 ' + g.name + ' is watching as a ghost and can see everyone’s cards'); }
   if(P.pendingEnter && s.me >= 0){ P.pendingEnter = false; playEnter(s.seats[s.me].name); }
@@ -3815,6 +3816,12 @@ function micClean(raw){
     return t;
   }catch(e){ return raw; }
 }
+// mic was on before a refresh: turn it back on by itself, but only if the browser already allows the mic (no pop-up out of nowhere)
+async function micRestore(s){
+  if(P.micTried || !s || s.me < 0 || RTC.mic || store('pokerMicWant') !== '1') return; P.micTried = true;
+  try{ if(navigator.permissions && navigator.permissions.query){ const q = await navigator.permissions.query({name:'microphone'}); if(q.state !== 'granted') return; } else return; }catch(e){ return; }
+  setTimeout(() => { if(!RTC.mic && P.s && P.s.me >= 0) toggleMedia('mic').then(() => { if(RTC.mic) ptoast('🎙️ Mic back on'); }); }, 1200);
+}
 async function toggleMedia(kind){
   const want = !RTC[kind], tk = kind === 'cam' ? 'video' : 'audio';
   if(want){
@@ -3827,7 +3834,7 @@ async function toggleMedia(kind){
     }catch(e){ ptoast((kind === 'cam' ? 'Camera' : 'Microphone') + ' is blocked. Allow it in your browser’s site settings, then try again.', 'err'); return; }
   } else if(RTC.stream) RTC.stream.getTracks().filter(t => t.kind === tk).forEach(t => { t.stop(); RTC.stream.removeTrack(t); });
   if(tk === 'audio' && !want) micCleanStop();
-  RTC[kind] = want;
+  RTC[kind] = want; if(kind === 'mic') store('pokerMicWant', want ? '1' : '0');   // remembered, so a refresh turns it back on
   for(const pc of Object.values(RTC.pcs)) setSenders(pc);
   psend({t:'media', cam:RTC.cam, mic:RTC.mic});
   callButtons(); if(P.s) rtcSync(P.s);
