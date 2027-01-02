@@ -4024,7 +4024,7 @@ function settingsSheet(){
         sw('🎙️', 'Clean up mic noise', 'Cuts hiss and static when you’re not talking. Turn your mic off and on to apply', store('pokerMicClean') !== '0', on => store('pokerMicClean', on ? '1' : '0')),
         sw('🎲', 'Games when folded', 'Who wins?, stacker, 21, chip catch and snake while you wait', store('pokerMini') !== '0', on => { store('pokerMini', on ? '1' : '0'); if(P.s) miniGame(P.s); }),
         sw('🃏', 'Four-colour deck', 'Clubs green and diamonds yellow, like pro poker', store('pokerFour') === '1', on => { store('pokerFour', on ? '1' : '0'); document.documentElement.classList.toggle('four', on); }),
-        sw('🧠', 'GTO coach', 'Position-based advice on your turn, with a guide', store('pokerSuggest') === '1', on => { store('pokerSuggest', on ? '1' : '0'); if(P.s){ const b = $('#pAct'); if(b) b.dataset.k = ''; renderActions(P.s); } }),
+        sw('💡', 'Suggested move', 'A tip on your turn: what to do and why', store('pokerSuggest') === '1', on => { store('pokerSuggest', on ? '1' : '0'); if(P.s){ const b = $('#pAct'); if(b) b.dataset.k = ''; renderActions(P.s); } }),
         sw('🧠', 'Show what I have', 'Names your best hand while you look at your cards', store('pokerRead') !== '0', on => { store('pokerRead', on ? '1' : '0'); updateRead(P.s); }),
         sw('👁', 'Keep my cards face up', 'Off: press and hold to peek', P.showCards, on => { P.showCards = on; store('pokerShowCards', on ? '1' : '0'); const w = $('#pHole'); if(w) w.classList.toggle('faceup', on); })),
       h('div', {class:'set-group'}, h('div', {class:'set-h', text:'Table'}),
@@ -4625,8 +4625,9 @@ function suggestBox(s, o){
       else { move = 'Fold'; why = 'not enough hand for this price'; }
     }
   }
-  const g = h('button', {type:'button', class:'gto-open', text:'📖 Guide'}); g.addEventListener('click', gtoGuide);
-  return h('div', {class:'suggest'}, h('b', {text:'🧠 ' + move}), h('span', {text:why}), info ? h('small', {class:'gto-info', text:info}) : null, g);
+  // looks like the old suggested move for everyone; GD also gets the position line and the guide
+  const g = isGD() ? h('button', {type:'button', class:'gto-open', text:'📖 Guide'}) : null; if(g) g.addEventListener('click', gtoGuide);
+  return h('div', {class:'suggest'}, h('b', {text:'💡 ' + move}), h('span', {text:why}), info && isGD() ? h('small', {class:'gto-info', text:info}) : null, g);
 }
 // the cheat sheet behind the coach
 function gtoGuide(){
